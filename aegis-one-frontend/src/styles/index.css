@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+@import './tokens.css';
+
+html { background: var(--ground); }
+body { color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { text-wrap: balance; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+button:not(:disabled), select, [role='button'] { cursor: pointer; }
+kbd { font-family: var(--font-sans); }
+::selection { background: var(--accent-fill); color: #fff; }
+.figure { font-weight: 640; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.title { font-weight: 640; letter-spacing: -0.01em; }
+.tabular { font-variant-numeric: tabular-nums; }
+.recharts-surface:focus-visible, .recharts-wrapper *:focus { outline: none; }
+
+.react-flow { --xy-background-color: transparent; --xy-edge-stroke: var(--muted); --xy-controls-button-background-color: var(--raised); --xy-controls-button-background-color-hover: var(--line); --xy-controls-button-color: var(--ink); --xy-controls-button-color-hover: var(--ink); --xy-controls-button-border-color: var(--line); --xy-attribution-background-color: transparent; }
+
+@keyframes rise { from { transform: translateY(6px); opacity: 0; } }
+@keyframes slide { from { transform: translateX(24px); opacity: 0; } }
+.rise { animation: rise 150ms ease-out; }
+.slide { animation: slide 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

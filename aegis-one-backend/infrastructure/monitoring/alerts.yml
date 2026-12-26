@@ -1,0 +1,10 @@
+groups:
+  - name: aegis-one
+    rules:
+      - { alert: CoreDown, expr: 'up{job="core"} == 0', for: 2m, labels: { severity: critical }, annotations: { summary: "Core does not answer. Nobody can sign in, and no logs are accepted." } }
+      - { alert: ManyErrors, expr: 'sum(rate(aegis_http_requests_total{status=~"5.."}[5m])) / sum(rate(aegis_http_requests_total[5m])) > 0.02', for: 5m, labels: { severity: high }, annotations: { summary: "More than 2% of requests fail. See: docker compose logs core" } }
+      - { alert: DetectionBehind, expr: 'aegis_queue_waiting{queue="ingest"} > 1000', for: 10m, labels: { severity: high }, annotations: { summary: "Logs wait too long, so attacks are noticed late. Is the worker running?" } }
+      - { alert: BrokenRecords, expr: 'increase(aegis_queue_waiting{queue="dead"}[1h]) > 100', labels: { severity: medium }, annotations: { summary: "Many log records cannot be read. A source may have the wrong type." } }
+      - { alert: ScannerStuck, expr: 'aegis_queue_waiting{queue=~"scan:jobs|cloud:jobs"} > 20', for: 30m, labels: { severity: medium }, annotations: { summary: "Checks are waiting. Is the scanner or the cloud worker running?" } }
+      - { alert: Slow, expr: 'histogram_quantile(0.95, sum by (le) (rate(aegis_http_seconds_bucket[5m]))) > 1', for: 10m, labels: { severity: medium }, annotations: { summary: "One request in twenty takes longer than a second." } }
+      - { alert: MemoryLow, expr: 'aegis_heap_used_bytes / aegis_heap_max_bytes > 0.92', for: 10m, labels: { severity: medium }, annotations: { summary: "Core is almost out of memory." } }

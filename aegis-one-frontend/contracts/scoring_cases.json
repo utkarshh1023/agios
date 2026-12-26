@@ -1,0 +1,176 @@
+{
+  "formula_version": "1",
+  "priority": [
+    {
+      "input": {
+        "cvss": 10.0,
+        "epss": 0.94,
+        "known_exploited": true,
+        "criticality": 5,
+        "exposed": true,
+        "impact": 5
+      },
+      "expected": {
+        "score": 100,
+        "band": "critical",
+        "due_in_days": 7,
+        "severity_assumed": false,
+        "parts": {
+          "severity": 35.0,
+          "exploitability": 25.0,
+          "asset_importance": 15.0,
+          "exposure": 15.0,
+          "business_impact": 10.0
+        }
+      }
+    },
+    {
+      "input": {
+        "cvss": 9.8,
+        "epss": 0.02,
+        "known_exploited": false,
+        "criticality": 2,
+        "exposed": false,
+        "impact": 2
+      },
+      "expected": {
+        "score": 45,
+        "band": "medium",
+        "due_in_days": 90,
+        "severity_assumed": false,
+        "parts": {
+          "severity": 34.3,
+          "exploitability": 1.0,
+          "asset_importance": 3.75,
+          "exposure": 3.0,
+          "business_impact": 2.5
+        }
+      }
+    },
+    {
+      "input": {
+        "cvss": 6.5,
+        "epss": 0.3,
+        "known_exploited": true,
+        "criticality": 3,
+        "exposed": true,
+        "impact": 3
+      },
+      "expected": {
+        "score": 90,
+        "band": "critical",
+        "due_in_days": 7,
+        "severity_assumed": false,
+        "parts": {
+          "severity": 22.75,
+          "exploitability": 25.0,
+          "asset_importance": 7.5,
+          "exposure": 15.0,
+          "business_impact": 5.0
+        }
+      }
+    },
+    {
+      "input": {
+        "cvss": null,
+        "epss": 0.01,
+        "known_exploited": false,
+        "criticality": 3,
+        "exposed": null,
+        "impact": 3
+      },
+      "expected": {
+        "score": 47,
+        "band": "medium",
+        "due_in_days": 90,
+        "severity_assumed": true,
+        "parts": {
+          "severity": 24.5,
+          "exploitability": 0.5,
+          "asset_importance": 7.5,
+          "exposure": 9.0,
+          "business_impact": 5.0
+        }
+      }
+    },
+    {
+      "input": {
+        "cvss": 3.1,
+        "epss": 0.001,
+        "known_exploited": false,
+        "criticality": 1,
+        "exposed": false,
+        "impact": 1
+      },
+      "expected": {
+        "score": 14,
+        "band": "low",
+        "due_in_days": 180,
+        "severity_assumed": false,
+        "parts": {
+          "severity": 10.85,
+          "exploitability": 0.05,
+          "asset_importance": 0.0,
+          "exposure": 3.0,
+          "business_impact": 0.0
+        }
+      }
+    }
+  ],
+  "posture": [
+    {
+      "input": {
+        "factors": {
+          "vulnerabilities": 76.0,
+          "threats": 70,
+          "exposure": 80.0,
+          "cloud": null,
+          "access": 75.0
+        },
+        "open_critical_incident": false
+      },
+      "expected": {
+        "score": 75,
+        "band": "fair",
+        "coverage": 85,
+        "capped": false
+      }
+    },
+    {
+      "input": {
+        "factors": {
+          "vulnerabilities": 95.0,
+          "threats": 75.0,
+          "exposure": 80.0,
+          "cloud": null,
+          "access": 75.0
+        },
+        "open_critical_incident": true
+      },
+      "expected": {
+        "score": 59,
+        "band": "weak",
+        "coverage": 85,
+        "capped": true
+      }
+    },
+    {
+      "input": {
+        "factors": {
+          "vulnerabilities": null,
+          "threats": null,
+          "exposure": null,
+          "cloud": null,
+          "access": 100.0
+        },
+        "open_critical_incident": false
+      },
+      "expected": {
+        "score": null,
+        "band": "not enough data",
+        "coverage": 15,
+        "capped": false
+      }
+    }
+  ]
+}

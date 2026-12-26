@@ -1,0 +1,67 @@
+/* AEGIS ONE design tokens. The only place colours are defined.
+   scripts/check_contrast.py proves every text and background pair below meets WCAG AA. */
+@theme inline {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-on-accent: var(--on-accent);
+  --color-violet: var(--violet);
+  --color-good: var(--good);
+  --color-critical: var(--critical);
+  --color-high: var(--high);
+  --color-medium: var(--medium);
+  --color-low: var(--low);
+  --color-info: var(--info);
+  --radius-control: 8px;
+  --radius-panel: 12px;
+}
+
+:root, :root[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: #0d111b;      /* page */
+  --panel: #141a28;       /* cards, sidebar */
+  --raised: #1d2537;      /* hover, menus, inputs */
+  --line: #2b354c;        /* borders */
+  --ink: #e9edf7;         /* main text */
+  --soft: #b4bfd6;        /* secondary text */
+  --muted: #8f9cb8;       /* labels, timestamps */
+  --accent: #6ea1ff;      /* links, focus, selected */
+  --accent-fill: #2563eb; /* primary button */
+  --on-accent: #ffffff;
+  --violet: #b09cff;      /* only for what the AI analyst wrote or suggests */
+  --good: #45cf94;
+  --critical: #ff7373;
+  --high: #ff9f5a;
+  --medium: #f2cc5c;
+  --low: #6fb6e8;
+  --info: #9aa6bf;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --ground: #f4f6fa;
+  --panel: #ffffff;
+  --raised: #e9edf5;
+  --line: #d3dae7;
+  --ink: #131a29;
+  --soft: #3f4b63;
+  --muted: #566179;
+  --accent: #1d54cf;
+  --accent-fill: #2563eb;
+  --on-accent: #ffffff;
+  --violet: #6440c9;
+  --good: #0c6b46;
+  --critical: #bd1f2d;
+  --high: #a14300;
+  --medium: #7a5800;
+  --low: #175f92;
+  --info: #535e76;
+}

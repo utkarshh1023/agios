@@ -1,0 +1,167 @@
+# The whole platform on one machine. Start it with start.cmd (Windows) or ./start.sh, which make .env first.
+#   docker compose up -d --build                         everything
+#   docker compose --profile mail up -d                  plus a mailbox at http://localhost:8026 for trying it out
+#   docker compose --profile monitoring up -d            plus Prometheus, and Grafana at http://localhost:3000
+name: aegis-one
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+x-worker: &worker
+  <<: *service
+  read_only: true
+  tmpfs: [/tmp]
+  depends_on: { redis: { condition: service_healthy } }
+
+services:
+  console:
+    <<: *service
+    build: ${FRONTEND_DIR:-../aegis-one-frontend}
+    ports: ["${BIND:-127.0.0.1}:${CONSOLE_PORT:-8088}:8080"]
+    environment: { API_UPSTREAM: "core:8080", TRUSTED_PROXY: "${TRUSTED_PROXY:-127.0.0.1}" }
+    depends_on: { core: { condition: service_healthy } }
+    networks: [front]
+
+  core:
+    <<: *service
+    build: backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/aegis?stringtype=unspecified
+      DATABASE_USER: aegis_app
+      DATABASE_PASSWORD: ${APP_DB_PASSWORD:?run start.cmd or start.sh first}
+      REDIS_URL: redis://core:${CORE_REDIS_PASSWORD}@redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      SCAN_SIGNING_KEY: ${SCAN_SIGNING_KEY}
+      CLOUD_SIGNING_KEY: ${CLOUD_SIGNING_KEY}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN}
+      ANALYST_URL: http://analyst:8000
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8088}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      FORWARD_HEADERS: native
+      MAIL_HOST: ${MAIL_HOST:-mail}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-AEGIS ONE <no-reply@localhost>}
+      MAIL_TLS: ${MAIL_TLS:-false}
+      NVD_API_KEY: ${NVD_API_KEY:-}
+      EVENT_DAYS: ${EVENT_DAYS:-90}
+      SHARDS: 1
+    volumes: ["files:/data"]
+    depends_on: { redis: { condition: service_healthy }, migrate: { condition: service_completed_successfully } }
+    healthcheck: { test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /api/v1/health/ready HTTP/1.0\\r\\n\\r\\n\" >&3 && head -1 <&3 | grep -q 200'"], interval: 10s, timeout: 5s, retries: 12, start_period: 40s }
+    networks: [front, data, queue, out]
+
+  worker:
+    <<: *worker
+    build: intelligence
+    environment: { DATABASE_URL: "postgresql://aegis_detect:${DETECT_DB_PASSWORD}@postgres:5432/aegis", REDIS_URL: "redis://worker:${WORKER_REDIS_PASSWORD}@redis:6379", SHARD: "0" }
+    depends_on: { redis: { condition: service_healthy }, migrate: { condition: service_completed_successfully } }
+    networks: [data, queue]
+
+  analyst:
+    <<: *worker
+    build: intelligence
+    command: ["uvicorn", "aegis.analyst:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment: { INTERNAL_TOKEN: "${INTERNAL_TOKEN}", AI_PROVIDER: "${AI_PROVIDER:-offline}", AI_MODEL: "${AI_MODEL:-}", AI_API_KEY: "${AI_API_KEY:-}", AI_BASE_URL: "${AI_BASE_URL:-}" }
+    depends_on: []
+    networks: [front, out]
+
+  # Looks at customers' systems from outside. It can reach the internet and the queue, but no database.
+  scanner:
+    <<: *worker
+    build: scanner
+    environment: { REDIS_URL: "redis://scanner:${SCANNER_REDIS_PASSWORD}@redis:6379", SCAN_SIGNING_KEY: "${SCAN_SIGNING_KEY}" }
+    networks: [queue, out]
+
+  # Reads AWS settings. Its own identity may only do sts:AssumeRole.
+  cloud:
+    <<: *worker
+    build: cloud
+    environment: { REDIS_URL: "redis://cloud:${CLOUD_REDIS_PASSWORD}@redis:6379", CLOUD_SIGNING_KEY: "${CLOUD_SIGNING_KEY}", AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:-}", AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:-}" }
+    networks: [queue, out]
+
+  postgres:
+    image: pgvector/pgvector:0.8.1-pg16
+    restart: unless-stopped
+    environment: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}", POSTGRES_DB: aegis, POSTGRES_INITDB_ARGS: "--encoding=UTF8", OWNER_PASSWORD: "${OWNER_DB_PASSWORD}", APP_PASSWORD: "${APP_DB_PASSWORD}", DETECT_PASSWORD: "${DETECT_DB_PASSWORD}" }
+    volumes: ["database:/var/lib/postgresql/data", "./infrastructure/postgres:/docker-entrypoint-initdb.d:ro"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d aegis"], interval: 5s, timeout: 3s, retries: 20 }
+    networks: [data]
+
+  migrate:
+    image: flyway/flyway:12-alpine
+    command: ["-connectRetries=30", "migrate"]
+    environment: { FLYWAY_URL: "jdbc:postgresql://postgres:5432/aegis", FLYWAY_USER: aegis_owner, FLYWAY_PASSWORD: "${OWNER_DB_PASSWORD}", FLYWAY_LOCATIONS: "filesystem:/migrations" }
+    volumes: ["./backend/src/main/resources/db/migration:/migrations:ro"]
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [data]
+
+  redis:
+    image: redis:8-alpine
+    <<: *service
+    user: "999:1000"
+    command: ["redis-server", "/etc/redis/redis.conf"]
+    configs: [{ source: redis, target: /etc/redis/redis.conf }]
+    volumes: ["queue:/data"]
+    healthcheck: { test: ["CMD", "redis-cli", "--user", "health", "--pass", "health", "--no-auth-warning", "ping"], interval: 5s, timeout: 3s, retries: 10 }
+    networks: [queue]
+
+  mail:
+    <<: *service
+    profiles: [mail]
+    image: axllent/mailpit:v1.29
+    ports: ["127.0.0.1:${MAILBOX_PORT:-8026}:8025"]
+    networks: [out]
+
+  prometheus:
+    <<: *service
+    profiles: [monitoring]
+    image: prom/prometheus:v3.8.1
+    configs: [{ source: prometheus, target: /etc/prometheus/prometheus.yml }]
+    volumes: ["./infrastructure/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro", "metrics:/prometheus"]
+    networks: [front]
+
+  grafana:
+    <<: *service
+    profiles: [monitoring]
+    image: grafana/grafana:12.3.1
+    ports: ["127.0.0.1:3000:3000"]
+    environment: { GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_PASSWORD}", GF_ANALYTICS_REPORTING_ENABLED: "false", GF_USERS_ALLOW_SIGN_UP: "false" }
+    volumes: ["./infrastructure/monitoring/grafana:/etc/grafana/provisioning:ro", "dashboards:/var/lib/grafana"]
+    networks: [front]
+
+networks:
+  front: {}
+  out: {}
+  data: { internal: true }
+  queue: { internal: true }
+
+volumes: { database: {}, queue: {}, files: {}, metrics: {}, dashboards: {} }
+
+configs:
+  # Each worker sees its own streams only. A scanner that was taken over can neither read logs nor sessions.
+  redis:
+    content: |
+      dir /data
+      appendonly yes
+      maxmemory 1gb
+      maxmemory-policy noeviction
+      user default off
+      user health on >health resetkeys -@all +ping
+      user core on >${CORE_REDIS_PASSWORD} ~aegis:* &* +@all -@dangerous -@admin
+      user worker on >${WORKER_REDIS_PASSWORD} ~aegis:ingest:* ~aegis:dead ~aegis:detections ~aegis:lease:* -@all +@stream +@connection +multi +exec +set +get +expire +eval
+      user scanner on >${SCANNER_REDIS_PASSWORD} ~aegis:scan:* -@all +@stream +@connection +sismember +multi +exec
+      user cloud on >${CLOUD_REDIS_PASSWORD} ~aegis:cloud:* -@all +@stream +@connection +multi +exec
+  prometheus:
+    content: |
+      global: { scrape_interval: 15s }
+      rule_files: [/etc/prometheus/alerts.yml]
+      scrape_configs:
+        - job_name: core
+          metrics_path: /internal/metrics
+          authorization: { credentials: "${INTERNAL_TOKEN}" }
+          static_configs: [{ targets: ["core:8080"] }]

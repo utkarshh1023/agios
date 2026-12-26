@@ -1,0 +1,424 @@
+[
+ {
+  "code": "AUTH-001",
+  "name": "Brute-force sign-in",
+  "description": "One address fails to sign in many times in a short period.",
+  "severity": "high",
+  "false_positives": "Shared office gateways, and scripts still using an expired password.",
+  "techniques": [
+   {
+    "id": "T1110.001",
+    "name": "Brute Force: Password Guessing"
+   }
+  ],
+  "parameters": [
+   {
+    "name": "threshold",
+    "label": "Failed sign-ins",
+    "default": 8,
+    "minimum": 3,
+    "maximum": 1000
+   },
+   {
+    "name": "window_minutes",
+    "label": "Time window (minutes)",
+    "default": 10,
+    "minimum": 1,
+    "maximum": 1440
+   }
+  ]
+ },
+ {
+  "code": "AUTH-002",
+  "name": "Repeated failed authentication",
+  "description": "One account fails to sign in from several addresses.",
+  "severity": "medium",
+  "false_positives": "A user who changed their password but not on every device.",
+  "techniques": [
+   {
+    "id": "T1110",
+    "name": "Brute Force"
+   }
+  ],
+  "parameters": [
+   {
+    "name": "threshold",
+    "label": "Failed sign-ins",
+    "default": 6,
+    "minimum": 3,
+    "maximum": 1000
+   },
+   {
+    "name": "min_sources",
+    "label": "Different addresses",
+    "default": 2,
+    "minimum": 1,
+    "maximum": 50
+   },
+   {
+    "name": "window_minutes",
+    "label": "Time window (minutes)",
+    "default": 30,
+    "minimum": 1,
+    "maximum": 1440
+   }
+  ]
+ },
+ {
+  "code": "AUTH-003",
+  "name": "Password spraying",
+  "description": "One address tries many accounts.",
+  "severity": "high",
+  "false_positives": "Shared terminals and VPN gateways.",
+  "techniques": [
+   {
+    "id": "T1110.003",
+    "name": "Brute Force: Password Spraying"
+   }
+  ],
+  "parameters": [
+   {
+    "name": "distinct_accounts",
+    "label": "Different accounts",
+    "default": 6,
+    "minimum": 3,
+    "maximum": 500
+   },
+   {
+    "name": "window_minutes",
+    "label": "Time window (minutes)",
+    "default": 30,
+    "minimum": 1,
+    "maximum": 1440
+   }
+  ]
+ },
+ {
+  "code": "AUTH-004",
+  "name": "Sign-in after repeated failures",
+  "description": "An address signs in after failing several times.",
+  "severity": "critical",
+  "false_positives": "Someone who finally remembered their password.",
+  "techniques": [
+   {
+    "id": "T1110",
+    "name": "Brute Force"
+   },
+   {
+    "id": "T1078",
+    "name": "Valid Accounts"
+   }
+  ],
+  "parameters": [
+   {
+    "name": "failures",
+    "label": "Failures beforehand",
+    "default": 5,
+    "minimum": 3,
+    "maximum": 1000
+   },
+   {
+    "name": "window_minutes",
+    "label": "Time window (minutes)",
+    "default": 30,
+    "minimum": 1,
+    "maximum": 1440
+   }
+  ]
+ },
+ {
+  "code": "AUTH-005",
+  "name": "Suspicious sign-in location",
+  "description": "A user signs in from a country they have not used before.",
+  "severity": "high",
+  "false_positives": "Travel, and VPN exits in other countries.",
+  "techniques": [
+   {
+    "id": "T1078",
+    "name": "Valid Accounts"
+   }
+  ],
+  "parameters": [
+   {
+    "name": "baseline_days",
+    "label": "History to compare (days)",
+    "default": 30,
+    "minimum": 1,
+    "maximum": 365
+   },
+   {
+    "name": "min_history",
+    "label": "Sign-ins needed first",
+    "default": 5,
+    "minimum": 1,
+    "maximum": 1000
+   }
+  ]
+ },
+ {
+  "code": "AUTH-006",
+  "name": "Unusual sign-in time",
+  "description": "A user signs in outside normal hours.",
+  "severity": "low",
+  "false_positives": "On-call staff and scheduled jobs.",
+  "techniques": [
+   {
+    "id": "T1078",
+    "name": "Valid Accounts"
+   }
+  ],
+  "parameters": [
+   {
+    "name": "start_hour",
+    "label": "Day starts (hour)",
+    "default": 7,
+    "minimum": 0,
+    "maximum": 23
+   },
+   {
+    "name": "end_hour",
+    "label": "Day ends (hour)",
+    "default": 21,
+    "minimum": 0,
+    "maximum": 23
+   },
+   {
+    "name": "weekends_normal",
+    "label": "Weekends are normal (1 yes, 0 no)",
+    "default": 1,
+    "minimum": 0,
+    "maximum": 1
+   }
+  ]
+ },
+ {
+  "code": "AUTH-007",
+  "name": "Unusual sign-in rate",
+  "description": "An account signs in, or tries to, far more often than it usually does.",
+  "severity": "medium",
+  "false_positives": "A new script or device that signs in again and again.",
+  "techniques": [
+   {
+    "id": "T1110",
+    "name": "Brute Force"
+   },
+   {
+    "id": "T1078",
+    "name": "Valid Accounts"
+   }
+  ],
+  "parameters": [
+   {
+    "name": "spreads",
+    "label": "How far above normal (times the usual variation)",
+    "default": 6,
+    "minimum": 3,
+    "maximum": 100
+   },
+   {
+    "name": "minimum",
+    "label": "Never alert below this many in an hour",
+    "default": 10,
+    "minimum": 3,
+    "maximum": 10000
+   },
+   {
+    "name": "baseline_days",
+    "label": "History to compare (days)",
+    "default": 14,
+    "minimum": 2,
+    "maximum": 90
+   },
+   {
+    "name": "min_history",
+    "label": "Hours with sign-ins needed first",
+    "default": 20,
+    "minimum": 5,
+    "maximum": 1000
+   }
+  ]
+ },
+ {
+  "code": "DATA-001",
+  "name": "Unusual data access",
+  "description": "A user opens far more files or records, or reads far more data, than they usually do in a day.",
+  "severity": "high",
+  "false_positives": "Month-end reports, migrations and backups run under a person's account.",
+  "techniques": [
+   {
+    "id": "T1213",
+    "name": "Data from Information Repositories"
+   },
+   {
+    "id": "T1005",
+    "name": "Data from Local System"
+   }
+  ],
+  "parameters": [
+   {
+    "name": "spreads",
+    "label": "How far above normal (times the usual variation)",
+    "default": 6,
+    "minimum": 3,
+    "maximum": 100
+   },
+   {
+    "name": "min_accesses",
+    "label": "Never alert below this many in a day",
+    "default": 100,
+    "minimum": 10,
+    "maximum": 1000000
+   },
+   {
+    "name": "min_megabytes",
+    "label": "Never alert below this much data in a day (MB)",
+    "default": 100,
+    "minimum": 1,
+    "maximum": 1000000
+   },
+   {
+    "name": "baseline_days",
+    "label": "History to compare (days)",
+    "default": 30,
+    "minimum": 5,
+    "maximum": 90
+   },
+   {
+    "name": "min_history",
+    "label": "Days of use needed first",
+    "default": 5,
+    "minimum": 3,
+    "maximum": 90
+   }
+  ]
+ },
+ {
+  "code": "NET-001",
+  "name": "Port scanning",
+  "description": "One address contacts many ports.",
+  "severity": "medium",
+  "false_positives": "Your own vulnerability scanners and monitoring tools.",
+  "techniques": [
+   {
+    "id": "T1046",
+    "name": "Network Service Discovery"
+   }
+  ],
+  "parameters": [
+   {
+    "name": "distinct_ports",
+    "label": "Different ports",
+    "default": 15,
+    "minimum": 5,
+    "maximum": 5000
+   },
+   {
+    "name": "window_minutes",
+    "label": "Time window (minutes)",
+    "default": 5,
+    "minimum": 1,
+    "maximum": 1440
+   }
+  ]
+ },
+ {
+  "code": "NET-002",
+  "name": "Unusual outbound traffic",
+  "description": "A host sends a lot of data out, or uses a risky port.",
+  "severity": "high",
+  "false_positives": "Cloud backups and large uploads.",
+  "techniques": [
+   {
+    "id": "T1048",
+    "name": "Exfiltration Over Alternative Protocol"
+   },
+   {
+    "id": "T1571",
+    "name": "Non-Standard Port"
+   }
+  ],
+  "parameters": [
+   {
+    "name": "megabytes",
+    "label": "Data sent to one address (MB)",
+    "default": 500,
+    "minimum": 1,
+    "maximum": 1000000
+   },
+   {
+    "name": "window_minutes",
+    "label": "Time window (minutes)",
+    "default": 60,
+    "minimum": 1,
+    "maximum": 1440
+   }
+  ]
+ },
+ {
+  "code": "PRIV-001",
+  "name": "Privilege escalation",
+  "description": "Someone joins a privileged group or is repeatedly refused sudo.",
+  "severity": "high",
+  "false_positives": "Planned access changes by administrators.",
+  "techniques": [
+   {
+    "id": "T1098",
+    "name": "Account Manipulation"
+   },
+   {
+    "id": "T1548.003",
+    "name": "Abuse Elevation Control Mechanism: Sudo and Sudo Caching"
+   }
+  ],
+  "parameters": [
+   {
+    "name": "denied_sudo",
+    "label": "Refused sudo attempts",
+    "default": 3,
+    "minimum": 1,
+    "maximum": 100
+   },
+   {
+    "name": "window_minutes",
+    "label": "Time window (minutes)",
+    "default": 10,
+    "minimum": 1,
+    "maximum": 1440
+   }
+  ]
+ },
+ {
+  "code": "PROC-001",
+  "name": "Suspicious process execution",
+  "description": "A command matches a known attack pattern.",
+  "severity": "high",
+  "false_positives": "Deployment tools that use encoded PowerShell or install scripts.",
+  "techniques": [
+   {
+    "id": "T1059.001",
+    "name": "Command and Scripting Interpreter: PowerShell"
+   },
+   {
+    "id": "T1059.004",
+    "name": "Command and Scripting Interpreter: Unix Shell"
+   },
+   {
+    "id": "T1105",
+    "name": "Ingress Tool Transfer"
+   },
+   {
+    "id": "T1003.001",
+    "name": "OS Credential Dumping: LSASS Memory"
+   },
+   {
+    "id": "T1490",
+    "name": "Inhibit System Recovery"
+   },
+   {
+    "id": "T1685.005",
+    "name": "Disable or Modify Tools: Clear Windows Event Logs"
+   }
+  ],
+  "parameters": []
+ }
+]

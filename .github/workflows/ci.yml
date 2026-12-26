@@ -1,0 +1,66 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+defaults: { run: { working-directory: aegis-one-backend } }
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-server-dev-16 redis-server
+      - run: git clone --depth 1 --branch v0.8.1 https://github.com/pgvector/pgvector /tmp/pgvector && cd /tmp/pgvector && make OPTFLAGS="" && sudo make install
+      - run: ./database/tests/run.sh
+      - run: python scripts/scoring_reference.py --check && python scripts/check_permissions.py
+      - run: pip install -e "intelligence[dev]" -e "scanner[dev]" -e "cloud[dev]"
+      - run: cd intelligence && ruff check . && pytest
+      - run: cd scanner && ruff check . && pytest
+      - run: cd cloud && ruff check . && pytest
+      # Generated files are up to date, and both halves calculate the same score.
+      - run: node scripts/build_seeds.mjs && node scripts/build_path_cases.mjs && git diff --exit-code && cmp contracts/scoring_cases.json ../aegis-one-frontend/contracts/scoring_cases.json
+  core:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: aegis-one-frontend/package-lock.json }
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-server-dev-16 redis-server
+      - run: git clone --depth 1 --branch v0.8.1 https://github.com/pgvector/pgvector /tmp/pgvector && cd /tmp/pgvector && make OPTFLAGS="" && sudo make install
+      - run: pip install -e intelligence -e scanner
+      - run: cd backend && mvn -B verify # with a real database, Redis, worker and analyst
+      - run: cd ../aegis-one-frontend && npm ci && npm run build && npx playwright install --with-deps chromium && npx playwright test -c playwright.stack.config.ts
+  console:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: aegis-one-frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: aegis-one-frontend/package-lock.json }
+      - run: npm ci && npm audit --audit-level=high
+      - run: npm run lint && npm test
+      - run: npx playwright install --with-deps chromium && npm run e2e
+      - run: python3 scripts/check_contrast.py
+  images:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./start.sh && for i in $(seq 60); do curl -fs http://localhost:8088/api/v1/health/ready && exit 0; sleep 3; done; docker compose ps; docker compose logs --tail 80; exit 1
+      - run: docker compose --profile mail --profile monitoring up -d && sleep 30 && test -z "$(docker compose ps --status exited --status restarting --services | grep -v migrate)"
+      - run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.68.1 image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 aegis-one-core
+  secrets:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: . } }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.0 git /repo --redact --no-banner
+      - run: npx --yes @redocly/cli@2.98.0 lint aegis-one-backend/contracts/openapi.yaml

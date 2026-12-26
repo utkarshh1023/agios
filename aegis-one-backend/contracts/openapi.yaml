@@ -1,0 +1,6480 @@
+# The contract. Parts marked x-generated come from scripts/build_openapi.py; a test compares all of it with the running service.
+openapi: 3.1.0
+info:
+  title: AEGIS ONE API
+  version: 1.0.0
+  summary: Every endpoint of AEGIS ONE.
+  description: The organization always comes from the access token, never from a path or parameter. A record of another organization
+    answers 404, the same as one that does not exist.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+- url: /api/v1
+security:
+- bearer: []
+tags:
+- name: Authentication
+  description: Signing in and out
+- name: My account
+  description: My own account
+- name: Organizations
+  description: Organization and members
+- name: Audit
+  description: Audit trail
+- name: Assets
+  description: Assets
+- name: Vulnerabilities
+  description: Vulnerabilities
+- name: Threat monitoring
+  description: Threat monitoring
+- name: Incidents
+  description: Incidents
+- name: Cloud
+  description: Cloud
+- name: Attack paths
+  description: Attack paths
+- name: AI analyst
+  description: AI analyst
+- name: Compliance
+  description: Compliance
+- name: Reports
+  description: Reports
+- name: Dashboard
+  description: Dashboard
+- name: Notifications
+  description: Notifications
+- name: Search
+  description: Search
+- name: Service
+  description: Service
+paths:
+  /auth/register:
+    post:
+      operationId: register
+      summary: Create an account and its first organization
+      tags:
+      - Authentication
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+      responses:
+        '202':
+          description: Accepted. The answer is the same whether or not the address already has an account
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /auth/verify-email:
+    post:
+      operationId: verifyEmail
+      summary: Confirm an email address
+      tags:
+      - Authentication
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - token
+              properties:
+                token:
+                  type: string
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /auth/login:
+    post:
+      operationId: login
+      summary: Sign in with email and password
+      tags:
+      - Authentication
+      description: One answer for an unknown address, a wrong password and a locked account.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Signed in. Also sets the refresh cookie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '202':
+          description: Password accepted, second step needed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaChallenge'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /auth/mfa/verify:
+    post:
+      operationId: verifyMfa
+      summary: Finish signing in with a code or recovery code
+      tags:
+      - Authentication
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - mfa_token
+              - code
+              properties:
+                mfa_token:
+                  type: string
+                code:
+                  type: string
+                  minLength: 6
+                  maxLength: 20
+      responses:
+        '200':
+          description: Signed in. Also sets the refresh cookie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /auth/refresh:
+    post:
+      operationId: refreshSession
+      summary: Swap the refresh cookie for a new session
+      tags:
+      - Authentication
+      description: Reads the `aegis_refresh` cookie. Each token works once; using an old one ends every session of that sign-in.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '200':
+          description: Signed in. Also sets the refresh cookie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: End this session
+      tags:
+      - Authentication
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/Csrf'
+      responses:
+        '204':
+          description: Done
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      summary: Ask for a reset link
+      tags:
+      - Authentication
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - email
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+      responses:
+        '202':
+          description: Accepted, whether or not the account exists
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /auth/reset-password:
+    post:
+      operationId: resetPassword
+      summary: Set a new password with a reset link
+      tags:
+      - Authentication
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - token
+              - password
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+                  format: password
+                  minLength: 12
+                  maxLength: 256
+      responses:
+        '204':
+          description: Changed. Every session is ended; MFA stays on
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /auth/switch-organization:
+    post:
+      operationId: switchOrganization
+      summary: Get a session for another of my organizations
+      tags:
+      - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - organization_id
+              properties:
+                organization_id:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Signed in. Also sets the refresh cookie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /me:
+    get:
+      operationId: getMe
+      summary: My profile and organizations
+      tags:
+      - My account
+      responses:
+        '200':
+          description: Me
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - user
+                - organizations
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+                  organizations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Organization'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /me/password:
+    post:
+      operationId: changePassword
+      summary: Change my password
+      tags:
+      - My account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - current_password
+              - new_password
+              properties:
+                current_password:
+                  type: string
+                new_password:
+                  type: string
+                  format: password
+                  minLength: 12
+                  maxLength: 256
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /me/mfa/setup:
+    post:
+      operationId: setupMfa
+      summary: Start two-step sign-in
+      tags:
+      - My account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - current_password
+              properties:
+                current_password:
+                  type: string
+      responses:
+        '200':
+          description: Secret, shown once
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - secret
+                - otpauth_uri
+                properties:
+                  secret:
+                    type: string
+                  otpauth_uri:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /me/mfa/enable:
+    post:
+      operationId: enableMfa
+      summary: Turn on two-step sign-in with a first code
+      tags:
+      - My account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - code
+              properties:
+                code:
+                  type: string
+                  pattern: ^[0-9]{6}$
+      responses:
+        '200':
+          description: On. Recovery codes, shown once
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - recovery_codes
+                properties:
+                  recovery_codes:
+                    type: array
+                    items:
+                      type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /me/mfa/disable:
+    post:
+      operationId: disableMfa
+      summary: Turn off two-step sign-in
+      tags:
+      - My account
+      description: Refused with 403 when the organization or role requires it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - current_password
+              - code
+              properties:
+                current_password:
+                  type: string
+                code:
+                  type: string
+                  pattern: ^[0-9]{6}$
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /me/sessions:
+    get:
+      operationId: listSessions
+      summary: Where I am signed in
+      tags:
+      - My account
+      responses:
+        '200':
+          description: Sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeviceSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /me/sessions/{sessionId}:
+    delete:
+      operationId: revokeSession
+      summary: Sign out another device
+      tags:
+      - My account
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /organizations:
+    post:
+      operationId: createOrganization
+      summary: Create another organization
+      tags:
+      - Organizations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationInput'
+      responses:
+        '201':
+          description: Created. The caller is its owner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /organization:
+    get:
+      operationId: getOrganization
+      summary: The current organization
+      tags:
+      - Organizations
+      x-permission: org:read
+      description: Needs `org:read`.
+      responses:
+        '200':
+          description: Organization
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+    patch:
+      operationId: updateOrganization
+      summary: Rename the organization
+      tags:
+      - Organizations
+      x-permission: org:manage
+      description: Needs `org:manage`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /organization/members:
+    get:
+      operationId: listMembers
+      summary: Members
+      tags:
+      - Organizations
+      x-permission: members:read
+      description: Needs `members:read`.
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Members
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /organization/members/{userId}:
+    patch:
+      operationId: updateMember
+      summary: Change a role or suspend a member
+      tags:
+      - Organizations
+      x-permission: members:manage
+      description: Nobody can grant a role above their own. The last owner cannot be demoted or suspended (409). Ends the
+        sessions of that member. Needs `members:manage`.
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberPatch'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooMany'
+    delete:
+      operationId: removeMember
+      summary: Remove a member
+      tags:
+      - Organizations
+      x-permission: members:manage
+      description: Needs `members:manage`.
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /organization/invitations:
+    get:
+      operationId: listInvitations
+      summary: Open invitations
+      tags:
+      - Organizations
+      x-permission: members:read
+      description: Needs `members:read`.
+      responses:
+        '200':
+          description: Invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invitation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+    post:
+      operationId: inviteMember
+      summary: Invite someone by email
+      tags:
+      - Organizations
+      x-permission: members:manage
+      description: Needs `members:manage`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationInput'
+      responses:
+        '201':
+          description: Invited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /organization/invitations/{invitationId}:
+    delete:
+      operationId: cancelInvitation
+      summary: Cancel an invitation
+      tags:
+      - Organizations
+      x-permission: members:manage
+      description: Needs `members:manage`.
+      parameters:
+      - name: invitationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /auth/invitations/accept:
+    post:
+      operationId: acceptInvitation
+      summary: Accept an invitation
+      tags:
+      - Authentication
+      description: Someone new sends a name and password. Someone with an account must be signed in as the invited address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationAccept'
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /audit-logs:
+    get:
+      operationId: listAuditLogs
+      summary: Search the audit trail
+      tags:
+      - Audit
+      x-permission: audit:read
+      description: Needs `audit:read`.
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/From'
+      - $ref: '#/components/parameters/To'
+      - $ref: '#/components/parameters/Action'
+      - $ref: '#/components/parameters/Actor'
+      responses:
+        '200':
+          description: Entries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /audit-logs/verify:
+    post:
+      operationId: verifyAuditLogs
+      summary: Check the audit trail for tampering
+      tags:
+      - Audit
+      x-permission: audit:read
+      description: Needs `audit:read`.
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditCheck'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /ai/chat:
+    post:
+      operationId: ask
+      summary: Ask
+      tags:
+      - AI analyst
+      x-generated: true
+      x-permission: ai:use
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - question
+              properties:
+                conversation_id:
+                  type: string
+                  format: uuid
+                question:
+                  type: string
+                  maxLength: 1000
+                  minLength: 1
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /ai/conversations:
+    get:
+      operationId: conversations
+      summary: Conversations
+      tags:
+      - AI analyst
+      x-generated: true
+      x-permission: ai:use
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /ai/conversations/{id}:
+    delete:
+      operationId: delete
+      summary: Delete
+      tags:
+      - AI analyst
+      x-generated: true
+      x-permission: ai:use
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /ai/usage:
+    get:
+      operationId: usage
+      summary: Usage
+      tags:
+      - AI analyst
+      x-generated: true
+      x-permission: ai:use
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiUsage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /ai/consent:
+    put:
+      operationId: consent
+      summary: Consent
+      tags:
+      - AI analyst
+      x-generated: true
+      x-permission: org:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - allowed
+              properties:
+                allowed:
+                  type: boolean
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /assets:
+    get:
+      operationId: list
+      summary: List
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: assets:read
+      parameters:
+      - name: q
+        in: query
+        description: Search text.
+        schema:
+          type: string
+      - name: kind
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - name: exposed
+        in: query
+        description: Filter.
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Asset'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: create
+      summary: Create
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: assets:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - kind
+              - name
+              properties:
+                kind:
+                  type: string
+                  enum:
+                  - domain
+                  - ip
+                  - server
+                  - application
+                  - database
+                  - storage
+                  - cloud_resource
+                name:
+                  type: string
+                  maxLength: 255
+                  minLength: 1
+                environment:
+                  type: string
+                  enum:
+                  - production
+                  - staging
+                  - development
+                  - other
+                criticality:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                business_impact:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                owner_id:
+                  type: string
+      responses:
+        '201':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /assets/{id}:
+    get:
+      operationId: get
+      summary: Get
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: assets:read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: change
+      summary: Change
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: assets:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                criticality:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                business_impact:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                environment:
+                  type: string
+                  enum:
+                  - production
+                  - staging
+                  - development
+                  - other
+                expected_ports:
+                  type: array
+                  items:
+                    type: integer
+                  maxItems: 50
+                tags:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 20
+                owner_id:
+                  type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: remove
+      summary: Remove
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: assets:write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /assets/{id}/software:
+    put:
+      operationId: software
+      summary: Software
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: assets:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - ecosystem
+                    - name
+                    - version
+                    properties:
+                      ecosystem:
+                        type: string
+                        minLength: 1
+                      name:
+                        type: string
+                        maxLength: 255
+                        minLength: 1
+                      version:
+                        type: string
+                        maxLength: 100
+                        minLength: 1
+                  maxItems: 5000
+                filename:
+                  type: string
+                  maxLength: 200
+                content:
+                  type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /assets/{id}/links:
+    post:
+      operationId: link
+      summary: Link
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: assets:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - to_asset_id
+              - relation
+              properties:
+                to_asset_id:
+                  type: string
+                  format: uuid
+                relation:
+                  type: string
+                  enum:
+                  - has_access_to
+                  - connects_to
+                  - depends_on
+                  - owns
+                  - can_access
+                weakness:
+                  type: string
+                  enum:
+                  - excessive_permission
+                  - public_exposure
+                  - weak_access_control
+                  - misconfiguration
+                note:
+                  type: string
+                  maxLength: 500
+                fix:
+                  type: string
+                  maxLength: 500
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /asset-links/{id}:
+    delete:
+      operationId: unlink
+      summary: Unlink
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: assets:write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /assets/{id}/scan:
+    post:
+      operationId: scan
+      summary: Scan
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: scans:run
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '202':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /scan-authorizations:
+    get:
+      operationId: proofs
+      summary: Proofs
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: assets:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Authorization'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: addDomain
+      summary: Add domain
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: domains:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - scope_value
+              properties:
+                scope_value:
+                  type: string
+                  maxLength: 253
+                  minLength: 1
+      responses:
+        '201':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Authorization'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /scan-authorizations/{id}/verify:
+    post:
+      operationId: verify
+      summary: Verify
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: domains:manage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Authorization'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /scan-quiet-hours:
+    get:
+      operationId: quietHours
+      summary: Quiet hours
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: assets:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuietHours'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      operationId: setQuietHours
+      summary: Set quiet hours
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: domains:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - enabled
+              - start_hour
+              - end_hour
+              - timezone
+              properties:
+                enabled:
+                  type: boolean
+                start_hour:
+                  type: integer
+                  minimum: 0
+                  maximum: 23
+                end_hour:
+                  type: integer
+                  minimum: 0
+                  maximum: 23
+                timezone:
+                  type: string
+                  maxLength: 60
+                  minLength: 1
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuietHours'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /scan-authorizations/{id}:
+    delete:
+      operationId: revoke
+      summary: Revoke
+      tags:
+      - Assets
+      x-generated: true
+      x-permission: domains:manage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /attack-graph:
+    get:
+      operationId: graph
+      summary: Graph
+      tags:
+      - Attack paths
+      x-generated: true
+      x-permission: graph:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Graph'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /attack-paths:
+    get:
+      operationId: paths
+      summary: Paths
+      tags:
+      - Attack paths
+      x-generated: true
+      x-permission: graph:read
+      parameters:
+      - name: without
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PathReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /cloud/accounts:
+    get:
+      operationId: accounts
+      summary: Accounts
+      tags:
+      - Cloud
+      x-generated: true
+      x-permission: cloud:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CloudAccount'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: add
+      summary: Add
+      tags:
+      - Cloud
+      x-generated: true
+      x-permission: cloud:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - display_name
+              - role_arn
+              properties:
+                display_name:
+                  type: string
+                  maxLength: 120
+                  minLength: 1
+                role_arn:
+                  type: string
+                  maxLength: 200
+                  minLength: 1
+                regions:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 20
+      responses:
+        '201':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudAccount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /cloud/accounts/{id}/assess:
+    post:
+      operationId: assess
+      summary: Assess
+      tags:
+      - Cloud
+      x-generated: true
+      x-permission: cloud:manage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '202':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /cloud/accounts/{id}:
+    delete:
+      operationId: removeCloudAccountsId
+      summary: Remove cloud accounts id
+      tags:
+      - Cloud
+      x-generated: true
+      x-permission: cloud:manage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /cloud/checks:
+    get:
+      operationId: checks
+      summary: Checks
+      tags:
+      - Cloud
+      x-generated: true
+      x-permission: cloud:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CloudCheck'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /cloud/findings:
+    get:
+      operationId: findings
+      summary: Findings
+      tags:
+      - Cloud
+      x-generated: true
+      x-permission: cloud:read
+      parameters:
+      - name: severity
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CloudFinding'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /cloud/findings/{id}:
+    patch:
+      operationId: decide
+      summary: Decide
+      tags:
+      - Cloud
+      x-generated: true
+      x-permission: cloud:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - open
+                  - accepted
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudFinding'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /cloud/resources:
+    get:
+      operationId: resources
+      summary: Resources
+      tags:
+      - Cloud
+      x-generated: true
+      x-permission: cloud:read
+      parameters:
+      - name: q
+        in: query
+        description: Search text.
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CloudResource'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /compliance/frameworks:
+    get:
+      operationId: frameworks
+      summary: Frameworks
+      tags:
+      - Compliance
+      x-generated: true
+      x-permission: compliance:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Framework'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /compliance/controls:
+    get:
+      operationId: controls
+      summary: Controls
+      tags:
+      - Compliance
+      x-generated: true
+      x-permission: compliance:read
+      parameters:
+      - name: framework
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Control'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /compliance/controls/{id}/review:
+    put:
+      operationId: review
+      summary: Review
+      tags:
+      - Compliance
+      x-generated: true
+      x-permission: compliance:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - result
+              - note
+              properties:
+                result:
+                  type: string
+                  enum:
+                  - met
+                  - not_met
+                  - not_applicable
+                note:
+                  type: string
+                  maxLength: 2000
+                  minLength: 1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Control'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /compliance/controls/{id}/evidence:
+    post:
+      operationId: evidence
+      summary: Evidence
+      tags:
+      - Compliance
+      x-generated: true
+      x-permission: compliance:write
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Up to 10 MB.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Control'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /compliance/evidence/{id}/download:
+    get:
+      operationId: download
+      summary: Download
+      tags:
+      - Compliance
+      x-generated: true
+      x-permission: compliance:read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /dashboard/overview:
+    get:
+      operationId: overview
+      summary: Overview
+      tags:
+      - Dashboard
+      x-generated: true
+      x-permission: dashboard:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /dashboard/security-score:
+    get:
+      operationId: score
+      summary: Score
+      tags:
+      - Dashboard
+      x-generated: true
+      x-permission: dashboard:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Score'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /dashboard/security-score/weights:
+    put:
+      operationId: weights
+      summary: Weights
+      tags:
+      - Dashboard
+      x-generated: true
+      x-permission: score:configure
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: integer
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Score'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /dashboard/threat-trends:
+    get:
+      operationId: trends
+      summary: Trends
+      tags:
+      - Dashboard
+      x-generated: true
+      x-permission: dashboard:read
+      parameters:
+      - name: days
+        in: query
+        description: Filter.
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrendPoint'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /incidents:
+    get:
+      operationId: listIncidents
+      summary: List incidents
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: incidents:read
+      parameters:
+      - name: q
+        in: query
+        description: Search text.
+        schema:
+          type: string
+      - name: severity
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Incident'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createIncidents
+      summary: Create incidents
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: incidents:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - title
+              - severity
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                  minLength: 1
+                summary:
+                  type: string
+                  maxLength: 5000
+                severity:
+                  type: string
+                  enum:
+                  - critical
+                  - high
+                  - medium
+                  - low
+                playbook:
+                  type: string
+                alert_id:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /incidents/{id}:
+    get:
+      operationId: getIncidentsId
+      summary: Get incidents id
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: incidents:read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: changeIncidentsId
+      summary: Change incidents id
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: incidents:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                severity:
+                  type: string
+                  enum:
+                  - critical
+                  - high
+                  - medium
+                  - low
+                assignee_id:
+                  type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /incidents/{id}/status:
+    patch:
+      operationId: status
+      summary: Status
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: incidents:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - open
+                  - investigating
+                  - contained
+                  - resolved
+                  - closed
+                resolution:
+                  type: string
+                  maxLength: 2000
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /incidents/{id}/notes:
+    post:
+      operationId: note
+      summary: Note
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: incidents:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - body
+              properties:
+                body:
+                  type: string
+                  maxLength: 4000
+                  minLength: 1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /incidents/{id}/evidence:
+    post:
+      operationId: evidenceIncidentsIdEvidence
+      summary: Evidence incidents id evidence
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: incidents:write
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Up to 10 MB.
+                description:
+                  type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /evidence/{id}/download:
+    get:
+      operationId: downloadEvidenceIdDownload
+      summary: Download evidence id download
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: incidents:read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /incidents/{id}/actions:
+    post:
+      operationId: propose
+      summary: Propose
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: incidents:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - action_type
+              - target
+              properties:
+                action_type:
+                  type: string
+                  minLength: 1
+                target:
+                  type: string
+                  minLength: 1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /response-actions/{id}/approve:
+    post:
+      operationId: approve
+      summary: Approve
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: actions:approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                code:
+                  type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /response-actions/{id}/reject:
+    post:
+      operationId: reject
+      summary: Reject
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: actions:approve
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /response-actions/{id}/complete:
+    post:
+      operationId: complete
+      summary: Complete
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: incidents:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                result:
+                  type: string
+                  maxLength: 1000
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /playbooks:
+    get:
+      operationId: playbooks
+      summary: Playbooks
+      tags:
+      - Incidents
+      x-generated: true
+      x-permission: incidents:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Playbook'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /notifications:
+    get:
+      operationId: listNotifications
+      summary: List notifications
+      tags:
+      - Notifications
+      x-generated: true
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notice'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /notifications/read:
+    post:
+      operationId: read
+      summary: Read
+      tags:
+      - Notifications
+      x-generated: true
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /live/ticket:
+    post:
+      operationId: ticket
+      summary: Ticket
+      tags:
+      - Notifications
+      x-generated: true
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /health/live:
+    get:
+      operationId: live
+      summary: Live
+      tags:
+      - Service
+      x-generated: true
+      security: []
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+        '503':
+          description: Not ready
+  /health/ready:
+    get:
+      operationId: ready
+      summary: Ready
+      tags:
+      - Service
+      x-generated: true
+      security: []
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+        '503':
+          description: Not ready
+  /reports:
+    get:
+      operationId: listReports
+      summary: List reports
+      tags:
+      - Reports
+      x-generated: true
+      x-permission: reports:read
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Report'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createReports
+      summary: Create reports
+      tags:
+      - Reports
+      x-generated: true
+      x-permission: reports:create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - kind
+              properties:
+                kind:
+                  type: string
+                  enum:
+                  - executive
+                  - vulnerability
+                  - incident
+                  - cloud
+                  - compliance
+                incident_id:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /reports/{id}/content:
+    get:
+      operationId: content
+      summary: Content
+      tags:
+      - Reports
+      x-generated: true
+      x-permission: reports:read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportBody'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /search:
+    get:
+      operationId: search
+      summary: Search
+      tags:
+      - Search
+      x-generated: true
+      parameters:
+      - name: q
+        in: query
+        description: Search text.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchHit'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /ingest/{kind}:
+    post:
+      operationId: ingest
+      summary: Ingest
+      tags:
+      - Threat monitoring
+      x-generated: true
+      security:
+      - source: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - records
+              properties:
+                records:
+                  type: array
+                  items: {}
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - linux
+          - windows
+          - json
+          - app
+          - wazuh
+      responses:
+        '202':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /alerts:
+    get:
+      operationId: alerts
+      summary: Alerts
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: alerts:read
+      parameters:
+      - name: q
+        in: query
+        description: Search text.
+        schema:
+          type: string
+      - name: severity
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - name: origin
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Alert'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /alerts/{id}:
+    get:
+      operationId: alert
+      summary: Alert
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: alerts:read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: changeAlertsId
+      summary: Change alerts id
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: alerts:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - open
+                  - acknowledged
+                  - resolved
+                  - false_positive
+                reason:
+                  type: string
+                  maxLength: 2000
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events:
+    get:
+      operationId: events
+      summary: Events
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: events:read
+      parameters:
+      - name: q
+        in: query
+        description: Search text.
+        schema:
+          type: string
+      - name: category
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - name: outcome
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LogEvent'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /detection-rules:
+    get:
+      operationId: rules
+      summary: Rules
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: rules:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DetectionRule'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /detection-rules/{code}:
+    patch:
+      operationId: changeRule
+      summary: Change rule
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: rules:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                enabled:
+                  type: boolean
+                parameters:
+                  type: object
+                  additionalProperties:
+                    type: integer
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetectionRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /detection-suppressions:
+    get:
+      operationId: suppressions
+      summary: Suppressions
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: rules:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Suppression'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /detection-rules/{code}/suppressions:
+    post:
+      operationId: suppress
+      summary: Suppress
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: rules:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - field
+              - value
+              - reason
+              properties:
+                field:
+                  type: string
+                  enum:
+                  - source_ip
+                  - username
+                  - host
+                value:
+                  type: string
+                  maxLength: 255
+                  minLength: 1
+                reason:
+                  type: string
+                  maxLength: 500
+                  minLength: 1
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Suppression'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /detection-suppressions/{id}:
+    delete:
+      operationId: unsuppress
+      summary: Unsuppress
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: rules:write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /models:
+    get:
+      operationId: models
+      summary: Models
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: rules:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Model'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /log-sources:
+    get:
+      operationId: sources
+      summary: Sources
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: sources:manage
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LogSource'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: addSource
+      summary: Add source
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: sources:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - name
+              - kind
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                  minLength: 1
+                kind:
+                  type: string
+                  enum:
+                  - linux
+                  - windows
+                  - json
+                  - app
+                  - wazuh
+                timezone:
+                  type: string
+                  maxLength: 64
+      responses:
+        '201':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /log-sources/{id}/rotate-key:
+    post:
+      operationId: replaceKey
+      summary: Replace key
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: sources:manage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /log-sources/{id}:
+    patch:
+      operationId: switchSource
+      summary: Switch source
+      tags:
+      - Threat monitoring
+      x-generated: true
+      x-permission: sources:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - is_active
+              properties:
+                is_active:
+                  type: boolean
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /vulnerabilities:
+    get:
+      operationId: listVulnerabilities
+      summary: List vulnerabilities
+      tags:
+      - Vulnerabilities
+      x-generated: true
+      x-permission: vulns:read
+      parameters:
+      - name: q
+        in: query
+        description: Search text.
+        schema:
+          type: string
+      - name: band
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - name: status
+        in: query
+        description: Several values are separated by commas.
+        schema:
+          type: string
+      - name: exploited
+        in: query
+        description: Filter.
+        schema:
+          type: boolean
+      - name: overdue
+        in: query
+        description: Filter.
+        schema:
+          type: boolean
+      - name: sort
+        in: query
+        description: Order of the list.
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Finding'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /vulnerabilities/summary:
+    get:
+      operationId: summary
+      summary: Summary
+      tags:
+      - Vulnerabilities
+      x-generated: true
+      x-permission: vulns:read
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FindingSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /vulnerabilities/{id}:
+    get:
+      operationId: getVulnerabilitiesId
+      summary: Get vulnerabilities id
+      tags:
+      - Vulnerabilities
+      x-generated: true
+      x-permission: vulns:read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FindingDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: changeVulnerabilitiesId
+      summary: Change vulnerabilities id
+      tags:
+      - Vulnerabilities
+      x-generated: true
+      x-permission: vulns:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - open
+                  - in_progress
+                  - remediated
+                  - accepted_risk
+                  - false_positive
+                note:
+                  type: string
+                  maxLength: 2000
+                assignee_id:
+                  type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FindingDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    source:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: The key of one log source.
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      description: From `next_cursor`.
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      description: Page size.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    From:
+      name: from
+      in: query
+      description: Not before.
+      schema:
+        type: string
+        format: date-time
+    To:
+      name: to
+      in: query
+      description: Before.
+      schema:
+        type: string
+        format: date-time
+    Action:
+      name: action
+      in: query
+      description: Exact action.
+      schema:
+        type: string
+    Actor:
+      name: actor
+      in: query
+      description: Part of the actor name.
+      schema:
+        type: string
+    Csrf:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Must equal the `aegis_csrf` cookie.
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: The request is not valid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Not signed in, or the credentials are wrong
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Signed in, but not allowed
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Not found in this organization
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Conflicts with the current state
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooMany:
+      description: Too many requests. See Retry-After
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      required:
+      - type
+      - title
+      - status
+      - code
+      - request_id
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          description: 'Stable, for programs. Example: `mfa_required`.'
+        request_id:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - field
+            - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    Register:
+      type: object
+      additionalProperties: false
+      required:
+      - email
+      - full_name
+      - password
+      - organization_name
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 256
+        organization_name:
+          type: string
+          minLength: 1
+          maxLength: 160
+    Login:
+      type: object
+      additionalProperties: false
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          maxLength: 256
+    Session:
+      type: object
+      required:
+      - access_token
+      - expires_in
+      - user
+      - permissions
+      properties:
+        access_token:
+          type: string
+          description: Kept in memory only. Valid for 10 minutes, for one organization.
+        expires_in:
+          type: integer
+        user:
+          $ref: '#/components/schemas/User'
+        organization:
+          anyOf:
+          - $ref: '#/components/schemas/Organization'
+          - type: 'null'
+        role:
+          anyOf:
+          - type: string
+            enum:
+            - OWNER
+            - SECURITY_ADMIN
+            - ANALYST
+            - VIEWER
+          - type: 'null'
+        permissions:
+          type: array
+          items:
+            type: string
+    MfaChallenge:
+      type: object
+      additionalProperties: false
+      required:
+      - mfa_token
+      - expires_in
+      properties:
+        mfa_token:
+          type: string
+          description: Valid for 5 minutes. Can only be exchanged at /auth/mfa/verify.
+        expires_in:
+          type: integer
+    User:
+      type: object
+      required:
+      - id
+      - email
+      - full_name
+      - mfa_enabled
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        full_name:
+          type: string
+        mfa_enabled:
+          type: boolean
+        last_login_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    Organization:
+      type: object
+      required:
+      - id
+      - name
+      - slug
+      - is_demo
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        is_demo:
+          type: boolean
+          description: When true, the console shows a permanent sample-data banner.
+    OrganizationInput:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+    Member:
+      type: object
+      required:
+      - user
+      - role
+      - status
+      - joined_at
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        role:
+          type: string
+          enum:
+          - OWNER
+          - SECURITY_ADMIN
+          - ANALYST
+          - VIEWER
+        status:
+          type: string
+          enum:
+          - active
+          - suspended
+        joined_at:
+          type: string
+          format: date-time
+    MemberPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        role:
+          type: string
+          enum:
+          - OWNER
+          - SECURITY_ADMIN
+          - ANALYST
+          - VIEWER
+        status:
+          type: string
+          enum:
+          - active
+          - suspended
+    Invitation:
+      type: object
+      required:
+      - id
+      - email
+      - role
+      - expires_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        role:
+          type: string
+          enum:
+          - OWNER
+          - SECURITY_ADMIN
+          - ANALYST
+          - VIEWER
+        expires_at:
+          type: string
+          format: date-time
+    InvitationInput:
+      type: object
+      additionalProperties: false
+      required:
+      - email
+      - role
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        role:
+          type: string
+          enum:
+          - OWNER
+          - SECURITY_ADMIN
+          - ANALYST
+          - VIEWER
+    InvitationAccept:
+      type: object
+      additionalProperties: false
+      required:
+      - token
+      properties:
+        token:
+          type: string
+        full_name:
+          type: string
+          maxLength: 120
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 256
+    DeviceSession:
+      type: object
+      required:
+      - id
+      - current
+      - issued_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        current:
+          type: boolean
+        issued_at:
+          type: string
+          format: date-time
+        ip:
+          type: string
+        user_agent:
+          type: string
+    AuditEntry:
+      type: object
+      required:
+      - id
+      - occurred_at
+      - actor
+      - action
+      - outcome
+      properties:
+        id:
+          type: integer
+          format: int64
+        occurred_at:
+          type: string
+          format: date-time
+        actor:
+          type: string
+        action:
+          type: string
+        target_type:
+          type: string
+        target_id:
+          type: string
+        outcome:
+          type: string
+          enum:
+          - success
+          - denied
+          - failure
+        ip:
+          type: string
+        detail:
+          type: object
+    AuditCheck:
+      type: object
+      additionalProperties: false
+      required:
+      - intact
+      - checked
+      properties:
+        intact:
+          type: boolean
+        checked:
+          type: integer
+        first_broken_id:
+          type:
+          - integer
+          - 'null'
+    MemberPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          description: Pass back as `cursor` for the next page. Null on the last page.
+    AuditPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEntry'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          description: Pass back as `cursor` for the next page. Null on the last page.
+    Activity:
+      properties:
+        actor:
+          type: string
+        at:
+          type: string
+        id:
+          type: string
+        text:
+          type: string
+      required:
+      - id
+      - at
+      - actor
+      - text
+      type: object
+      x-generated: true
+    AiMessage:
+      properties:
+        author:
+          enum:
+          - person
+          - analyst
+          type: string
+        created_at:
+          type: string
+        id:
+          type: string
+        provider:
+          type:
+          - string
+          - 'null'
+        statements:
+          items:
+            $ref: '#/components/schemas/Statement'
+          type: array
+        text:
+          type:
+          - string
+          - 'null'
+      required:
+      - id
+      - author
+      - text
+      - statements
+      - provider
+      - created_at
+      type: object
+      x-generated: true
+    AiUsage:
+      properties:
+        consent:
+          type: boolean
+        daily_limit:
+          type: number
+        external:
+          type: boolean
+        provider:
+          type: string
+        questions_today:
+          type: number
+        tokens_month:
+          type: number
+      required:
+      - provider
+      - external
+      - consent
+      - questions_today
+      - daily_limit
+      - tokens_month
+      type: object
+      x-generated: true
+    Alert:
+      properties:
+        asset:
+          anyOf:
+          - properties:
+              id:
+                type: string
+              name:
+                type: string
+            required:
+            - id
+            - name
+            type: object
+          - type: 'null'
+        assignee:
+          anyOf:
+          - $ref: '#/components/schemas/Person'
+          - type: 'null'
+        certainty:
+          enum:
+          - confirmed
+          - potential
+          type: string
+        entity:
+          type: string
+        event_count:
+          type: number
+        explanation:
+          type: string
+        first_seen_at:
+          type: string
+        id:
+          type: string
+        incident_id:
+          type:
+          - string
+          - 'null'
+        incident_number:
+          type:
+          - number
+          - 'null'
+        last_seen_at:
+          type: string
+        origin:
+          enum:
+          - rule
+          - anomaly
+          - cloud
+          - surface
+          type: string
+        rule_code:
+          type:
+          - string
+          - 'null'
+        severity:
+          $ref: '#/components/schemas/Severity'
+        status:
+          enum:
+          - open
+          - acknowledged
+          - resolved
+          - false_positive
+          type: string
+        techniques:
+          items:
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+            required:
+            - id
+            - name
+            type: object
+          type: array
+        title:
+          type: string
+      required:
+      - id
+      - origin
+      - rule_code
+      - certainty
+      - title
+      - explanation
+      - severity
+      - status
+      - entity
+      - techniques
+      - asset
+      - incident_id
+      - incident_number
+      - event_count
+      - first_seen_at
+      - last_seen_at
+      - assignee
+      type: object
+      x-generated: true
+    AlertDetail:
+      properties:
+        anomaly:
+          anyOf:
+          - $ref: '#/components/schemas/Anomaly'
+          - type: 'null'
+        asset:
+          anyOf:
+          - properties:
+              id:
+                type: string
+              name:
+                type: string
+            required:
+            - id
+            - name
+            type: object
+          - type: 'null'
+        assignee:
+          anyOf:
+          - $ref: '#/components/schemas/Person'
+          - type: 'null'
+        certainty:
+          enum:
+          - confirmed
+          - potential
+          type: string
+        closed_reason:
+          type:
+          - string
+          - 'null'
+        entity:
+          type: string
+        event_count:
+          type: number
+        events:
+          items:
+            $ref: '#/components/schemas/LogEvent'
+          type: array
+        explanation:
+          type: string
+        false_positives:
+          type:
+          - string
+          - 'null'
+        first_seen_at:
+          type: string
+        id:
+          type: string
+        incident_id:
+          type:
+          - string
+          - 'null'
+        incident_number:
+          type:
+          - number
+          - 'null'
+        last_seen_at:
+          type: string
+        next_steps:
+          items:
+            type: string
+          type: array
+        origin:
+          enum:
+          - rule
+          - anomaly
+          - cloud
+          - surface
+          type: string
+        rule_code:
+          type:
+          - string
+          - 'null'
+        severity:
+          $ref: '#/components/schemas/Severity'
+        status:
+          enum:
+          - open
+          - acknowledged
+          - resolved
+          - false_positive
+          type: string
+        techniques:
+          items:
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+            required:
+            - id
+            - name
+            type: object
+          type: array
+        title:
+          type: string
+      required:
+      - anomaly
+      - asset
+      - assignee
+      - certainty
+      - closed_reason
+      - entity
+      - event_count
+      - events
+      - explanation
+      - false_positives
+      - first_seen_at
+      - id
+      - incident_id
+      - incident_number
+      - last_seen_at
+      - next_steps
+      - origin
+      - rule_code
+      - severity
+      - status
+      - techniques
+      - title
+      type: object
+      x-generated: true
+    Anomaly:
+      properties:
+        contributions:
+          items:
+            properties:
+              feature:
+                type: string
+              share:
+                type: number
+              usual:
+                type: string
+              value:
+                type: string
+            required:
+            - feature
+            - value
+            - usual
+            - share
+            type: object
+          type: array
+        model:
+          type: string
+        score:
+          type: number
+        uncertainty:
+          enum:
+          - low
+          - medium
+          - high
+          type: string
+      required:
+      - model
+      - score
+      - uncertainty
+      - contributions
+      type: object
+      x-generated: true
+    Asset:
+      properties:
+        address:
+          type:
+          - string
+          - 'null'
+        authorization_id:
+          type:
+          - string
+          - 'null'
+        business_impact:
+          type: number
+        criticality:
+          type: number
+        environment:
+          type: string
+        id:
+          type: string
+        internet_exposed:
+          type:
+          - boolean
+          - 'null'
+        kind:
+          type: string
+        last_scanned_at:
+          type:
+          - string
+          - 'null'
+        name:
+          type: string
+        open_findings:
+          type: number
+        owner:
+          anyOf:
+          - $ref: '#/components/schemas/Person'
+          - type: 'null'
+        risk_score:
+          type: number
+        source:
+          type: string
+        status:
+          $ref: '#/components/schemas/AssetStatus'
+        tags:
+          items:
+            type: string
+          type: array
+      required:
+      - id
+      - kind
+      - name
+      - address
+      - environment
+      - criticality
+      - business_impact
+      - internet_exposed
+      - owner
+      - authorization_id
+      - source
+      - tags
+      - risk_score
+      - status
+      - open_findings
+      - last_scanned_at
+      type: object
+      x-generated: true
+    AssetCheck:
+      properties:
+        code:
+          type: string
+        detail:
+          type: string
+        fix:
+          type: string
+        passed:
+          type: boolean
+        severity:
+          $ref: '#/components/schemas/Severity'
+        title:
+          type: string
+      required:
+      - code
+      - title
+      - severity
+      - passed
+      - detail
+      - fix
+      type: object
+      x-generated: true
+    AssetDetail:
+      properties:
+        address:
+          type:
+          - string
+          - 'null'
+        authorization_id:
+          type:
+          - string
+          - 'null'
+        business_impact:
+          type: number
+        changes:
+          items:
+            properties:
+              at:
+                type: string
+              field:
+                type: string
+              from:
+                type:
+                - string
+                - 'null'
+              to:
+                type:
+                - string
+                - 'null'
+            required:
+            - at
+            - field
+            - from
+            - to
+            type: object
+          type: array
+        checks:
+          items:
+            $ref: '#/components/schemas/AssetCheck'
+          type: array
+        criticality:
+          type: number
+        dns:
+          items:
+            properties:
+              type:
+                type: string
+              value:
+                type: string
+            required:
+            - type
+            - value
+            type: object
+          type: array
+        environment:
+          type: string
+        expected_ports:
+          items:
+            type: number
+          type: array
+        findings:
+          items:
+            $ref: '#/components/schemas/Finding'
+          type: array
+        id:
+          type: string
+        internet_exposed:
+          type:
+          - boolean
+          - 'null'
+        kind:
+          type: string
+        last_scanned_at:
+          type:
+          - string
+          - 'null'
+        links:
+          items:
+            $ref: '#/components/schemas/AssetLink'
+          type: array
+        name:
+          type: string
+        open_findings:
+          type: number
+        owner:
+          anyOf:
+          - $ref: '#/components/schemas/Person'
+          - type: 'null'
+        risk_score:
+          type: number
+        scans:
+          items:
+            properties:
+              error:
+                type:
+                - string
+                - 'null'
+              finished_at:
+                type:
+                - string
+                - 'null'
+              id:
+                type: string
+              kind:
+                type: string
+              queued_at:
+                type: string
+              status:
+                enum:
+                - queued
+                - running
+                - completed
+                - failed
+                - refused
+                type: string
+            required:
+            - id
+            - kind
+            - status
+            - error
+            - queued_at
+            - finished_at
+            type: object
+          type: array
+        services:
+          items:
+            properties:
+              expected:
+                type: boolean
+              name:
+                type: string
+              port:
+                type: number
+            required:
+            - port
+            - name
+            - expected
+            type: object
+          type: array
+        software:
+          items:
+            properties:
+              ecosystem:
+                type: string
+              name:
+                type: string
+              version:
+                type: string
+            required:
+            - ecosystem
+            - name
+            - version
+            type: object
+          type: array
+        software_checked_at:
+          type:
+          - string
+          - 'null'
+        source:
+          type: string
+        status:
+          $ref: '#/components/schemas/AssetStatus'
+        tags:
+          items:
+            type: string
+          type: array
+        tls:
+          anyOf:
+          - properties:
+              expires_at:
+                type: string
+              issuer:
+                type: string
+              protocols:
+                items:
+                  type: string
+                type: array
+              subject:
+                type: string
+            required:
+            - issuer
+            - subject
+            - expires_at
+            - protocols
+            type: object
+          - type: 'null'
+      required:
+      - address
+      - authorization_id
+      - business_impact
+      - changes
+      - checks
+      - criticality
+      - dns
+      - environment
+      - expected_ports
+      - findings
+      - id
+      - internet_exposed
+      - kind
+      - last_scanned_at
+      - links
+      - name
+      - open_findings
+      - owner
+      - risk_score
+      - scans
+      - services
+      - software
+      - software_checked_at
+      - source
+      - status
+      - tags
+      - tls
+      type: object
+      x-generated: true
+    AssetLink:
+      properties:
+        asset_id:
+          type: string
+        asset_name:
+          type: string
+        fix:
+          type: string
+        id:
+          type: string
+        note:
+          type: string
+        outgoing:
+          type: boolean
+        relation:
+          type: string
+        weakness:
+          enum:
+          - excessive_permission
+          - public_exposure
+          - weak_access_control
+          - misconfiguration
+          - null
+          type:
+          - string
+          - 'null'
+      required:
+      - id
+      - relation
+      - weakness
+      - note
+      - fix
+      - outgoing
+      - asset_id
+      - asset_name
+      type: object
+      x-generated: true
+    AssetStatus:
+      enum:
+      - healthy
+      - attention
+      - at_risk
+      - unknown
+      type: string
+      x-generated: true
+    AttackPath:
+      properties:
+        edge_ids:
+          items:
+            type: string
+          type: array
+        entry:
+          $ref: '#/components/schemas/GraphNode'
+        id:
+          type: string
+        name:
+          type: string
+        risk_score:
+          type: number
+        steps:
+          items:
+            properties:
+              edge:
+                $ref: '#/components/schemas/GraphEdge'
+              from:
+                $ref: '#/components/schemas/GraphNode'
+              to:
+                $ref: '#/components/schemas/GraphNode'
+            required:
+            - edge
+            - from
+            - to
+            type: object
+          type: array
+        target:
+          $ref: '#/components/schemas/GraphNode'
+      required:
+      - id
+      - name
+      - entry
+      - target
+      - edge_ids
+      - steps
+      - risk_score
+      type: object
+      x-generated: true
+    Authorization:
+      properties:
+        challenge:
+          type:
+          - string
+          - 'null'
+        expires_at:
+          type:
+          - string
+          - 'null'
+        id:
+          type: string
+        method:
+          enum:
+          - dns_txt
+          - cloud_account
+          - reviewed_letter
+          type: string
+        scope_kind:
+          enum:
+          - domain
+          - cidr
+          type: string
+        scope_value:
+          type: string
+        status:
+          enum:
+          - pending
+          - verified
+          - revoked
+          type: string
+        verified_at:
+          type:
+          - string
+          - 'null'
+      required:
+      - id
+      - scope_kind
+      - scope_value
+      - method
+      - status
+      - challenge
+      - verified_at
+      - expires_at
+      type: object
+      x-generated: true
+    CloudAccount:
+      properties:
+        account_ref:
+          type: string
+        display_name:
+          type: string
+        external_id:
+          type: string
+        id:
+          type: string
+        last_assessed_at:
+          type:
+          - string
+          - 'null'
+        last_error:
+          type:
+          - string
+          - 'null'
+        regions:
+          items:
+            type: string
+          type: array
+        resources:
+          type: number
+        role_arn:
+          type: string
+        score:
+          type:
+          - number
+          - 'null'
+        status:
+          enum:
+          - pending
+          - connected
+          - error
+          - disconnected
+          type: string
+      required:
+      - id
+      - account_ref
+      - display_name
+      - role_arn
+      - regions
+      - status
+      - last_assessed_at
+      - external_id
+      - score
+      - resources
+      type: object
+      x-generated: true
+    CloudCheck:
+      properties:
+        category:
+          type: string
+        code:
+          type: string
+        failed:
+          type: number
+        passed:
+          type: number
+        severity:
+          $ref: '#/components/schemas/Severity'
+        title:
+          type: string
+      required:
+      - code
+      - category
+      - title
+      - severity
+      - passed
+      - failed
+      type: object
+      x-generated: true
+    CloudFinding:
+      properties:
+        category:
+          type: string
+        check_code:
+          type: string
+        evidence:
+          additionalProperties: {}
+          type: object
+        first_seen_at:
+          type: string
+        id:
+          type: string
+        last_seen_at:
+          type: string
+        region:
+          type: string
+        remediation:
+          type: string
+        resource:
+          type: string
+        severity:
+          $ref: '#/components/schemas/Severity'
+        status:
+          enum:
+          - open
+          - resolved
+          - accepted
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - check_code
+      - category
+      - severity
+      - status
+      - title
+      - resource
+      - region
+      - evidence
+      - remediation
+      - first_seen_at
+      - last_seen_at
+      type: object
+      x-generated: true
+    CloudResource:
+      properties:
+        arn:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        open_findings:
+          type: number
+        region:
+          type: string
+        type:
+          type: string
+      required:
+      - id
+      - arn
+      - type
+      - name
+      - region
+      - open_findings
+      type: object
+      x-generated: true
+    Control:
+      properties:
+        area:
+          type: string
+        automated_detail:
+          type:
+          - string
+          - 'null'
+        automated_result:
+          enum:
+          - pass
+          - fail
+          - no_data
+          - null
+          type:
+          - string
+          - 'null'
+        evidence:
+          items:
+            properties:
+              collected_at:
+                type: string
+              id:
+                type: string
+              origin:
+                enum:
+                - automated
+                - uploaded
+                type: string
+              title:
+                type: string
+            required:
+            - id
+            - title
+            - origin
+            - collected_at
+            type: object
+          type: array
+        fix_link:
+          type:
+          - string
+          - 'null'
+        framework:
+          type: string
+        human_result:
+          enum:
+          - met
+          - not_met
+          - not_applicable
+          - null
+          type:
+          - string
+          - 'null'
+        id:
+          type: string
+        note:
+          type: string
+        reference:
+          type: string
+        reviewed_at:
+          type:
+          - string
+          - 'null'
+        reviewed_by:
+          type:
+          - string
+          - 'null'
+        status:
+          enum:
+          - met
+          - not_met
+          - to_review
+          - not_applicable
+          type: string
+        summary:
+          type: string
+        verification:
+          enum:
+          - automated
+          - human
+          - both
+          type: string
+      required:
+      - id
+      - framework
+      - reference
+      - area
+      - summary
+      - verification
+      - automated_result
+      - automated_detail
+      - human_result
+      - reviewed_by
+      - reviewed_at
+      - note
+      - status
+      - evidence
+      - fix_link
+      type: object
+      x-generated: true
+    Conversation:
+      properties:
+        id:
+          type: string
+        messages:
+          items:
+            $ref: '#/components/schemas/AiMessage'
+          type: array
+        title:
+          type: string
+        updated_at:
+          type: string
+      required:
+      - id
+      - title
+      - updated_at
+      - messages
+      type: object
+      x-generated: true
+    DetectionRule:
+      properties:
+        alerts_30_days:
+          type: number
+        code:
+          type: string
+        description:
+          type: string
+        enabled:
+          type: boolean
+        false_positives:
+          type: string
+        name:
+          type: string
+        parameters:
+          items:
+            $ref: '#/components/schemas/RuleParam'
+          type: array
+        severity:
+          $ref: '#/components/schemas/Severity'
+        techniques:
+          items:
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+            required:
+            - id
+            - name
+            type: object
+          type: array
+      required:
+      - code
+      - name
+      - description
+      - severity
+      - enabled
+      - techniques
+      - parameters
+      - false_positives
+      - alerts_30_days
+      type: object
+      x-generated: true
+    Evidence:
+      properties:
+        added_at:
+          type: string
+        added_by:
+          type: string
+        description:
+          type: string
+        filename:
+          type: string
+        id:
+          type: string
+        sha256:
+          type: string
+        size_bytes:
+          type: number
+      required:
+      - id
+      - filename
+      - size_bytes
+      - sha256
+      - description
+      - added_by
+      - added_at
+      type: object
+      x-generated: true
+    Finding:
+      properties:
+        asset:
+          properties:
+            id:
+              type: string
+            internet_exposed:
+              type:
+              - boolean
+              - 'null'
+            name:
+              type: string
+          required:
+          - id
+          - name
+          - internet_exposed
+          type: object
+        assignee:
+          anyOf:
+          - $ref: '#/components/schemas/Person'
+          - type: 'null'
+        closed_at:
+          type:
+          - string
+          - 'null'
+        confidence:
+          enum:
+          - confirmed
+          - potential
+          type: string
+        cve_id:
+          type: string
+        cvss_score:
+          type:
+          - number
+          - 'null'
+        due_on:
+          type: string
+        epss:
+          type:
+          - number
+          - 'null'
+        first_seen_at:
+          type: string
+        id:
+          type: string
+        known_exploited:
+          type: boolean
+        matched_on:
+          type: string
+        overdue:
+          type: boolean
+        priority:
+          $ref: '#/components/schemas/Priority'
+        status:
+          enum:
+          - open
+          - in_progress
+          - remediated
+          - accepted_risk
+          - false_positive
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - cve_id
+      - title
+      - asset
+      - matched_on
+      - confidence
+      - status
+      - priority
+      - cvss_score
+      - epss
+      - known_exploited
+      - assignee
+      - due_on
+      - overdue
+      - first_seen_at
+      - closed_at
+      type: object
+      x-generated: true
+    FindingDetail:
+      properties:
+        asset:
+          properties:
+            id:
+              type: string
+            internet_exposed:
+              type:
+              - boolean
+              - 'null'
+            name:
+              type: string
+          required:
+          - id
+          - name
+          - internet_exposed
+          type: object
+        assignee:
+          anyOf:
+          - $ref: '#/components/schemas/Person'
+          - type: 'null'
+        closed_at:
+          type:
+          - string
+          - 'null'
+        confidence:
+          enum:
+          - confirmed
+          - potential
+          type: string
+        cve_id:
+          type: string
+        cvss_score:
+          type:
+          - number
+          - 'null'
+        cvss_source:
+          type:
+          - string
+          - 'null'
+        cvss_vector:
+          type:
+          - string
+          - 'null'
+        description:
+          type: string
+        due_on:
+          type: string
+        epss:
+          type:
+          - number
+          - 'null'
+        first_seen_at:
+          type: string
+        fix:
+          type: string
+        history:
+          items:
+            properties:
+              actor:
+                type: string
+              at:
+                type: string
+              from:
+                type:
+                - string
+                - 'null'
+              note:
+                type: string
+              to:
+                type: string
+            required:
+            - at
+            - actor
+            - from
+            - to
+            - note
+            type: object
+          type: array
+        id:
+          type: string
+        known_exploited:
+          type: boolean
+        matched_on:
+          type: string
+        overdue:
+          type: boolean
+        priority:
+          $ref: '#/components/schemas/Priority'
+        published_at:
+          type: string
+        references:
+          items:
+            type: string
+          type: array
+        status:
+          enum:
+          - open
+          - in_progress
+          - remediated
+          - accepted_risk
+          - false_positive
+          type: string
+        title:
+          type: string
+      required:
+      - asset
+      - assignee
+      - closed_at
+      - confidence
+      - cve_id
+      - cvss_score
+      - cvss_source
+      - cvss_vector
+      - description
+      - due_on
+      - epss
+      - first_seen_at
+      - fix
+      - history
+      - id
+      - known_exploited
+      - matched_on
+      - overdue
+      - priority
+      - published_at
+      - references
+      - status
+      - title
+      type: object
+      x-generated: true
+    FindingSummary:
+      properties:
+        by_band:
+          properties:
+            critical:
+              type: number
+            high:
+              type: number
+            informational:
+              type: number
+            low:
+              type: number
+            medium:
+              type: number
+          required:
+          - critical
+          - high
+          - medium
+          - low
+          - informational
+          type: object
+        fixed_30_days:
+          type: number
+        known_exploited:
+          type: number
+        overdue:
+          type: number
+      required:
+      - by_band
+      - overdue
+      - known_exploited
+      - fixed_30_days
+      type: object
+      x-generated: true
+    Framework:
+      properties:
+        available:
+          type: boolean
+        code:
+          type: string
+        met:
+          type: number
+        name:
+          type: string
+        not_applicable:
+          type: number
+        not_met:
+          type: number
+        note:
+          type: string
+        to_review:
+          type: number
+        version:
+          type: string
+      required:
+      - code
+      - name
+      - version
+      - available
+      - note
+      - met
+      - not_met
+      - to_review
+      - not_applicable
+      type: object
+      x-generated: true
+    Graph:
+      properties:
+        collected_at:
+          type: string
+        edges:
+          items:
+            $ref: '#/components/schemas/GraphEdge'
+          type: array
+        nodes:
+          items:
+            $ref: '#/components/schemas/GraphNode'
+          type: array
+      required:
+      - nodes
+      - edges
+      - collected_at
+      type: object
+      x-generated: true
+    GraphEdge:
+      properties:
+        difficulty:
+          type: number
+        evidence:
+          type: string
+        fix:
+          type:
+          - string
+          - 'null'
+        from:
+          type: string
+        id:
+          type: string
+        relation:
+          type: string
+        to:
+          type: string
+        weakness:
+          anyOf:
+          - $ref: '#/components/schemas/Weakness'
+          - type: 'null'
+      required:
+      - id
+      - from
+      - to
+      - relation
+      - weakness
+      - difficulty
+      - evidence
+      - fix
+      type: object
+      x-generated: true
+    GraphNode:
+      properties:
+        asset_id:
+          type:
+          - string
+          - 'null'
+        detail:
+          type: string
+        id:
+          type: string
+        is_entry_point:
+          type: boolean
+        kind:
+          type: string
+        label:
+          type: string
+        value:
+          type: number
+      required:
+      - id
+      - kind
+      - label
+      - asset_id
+      - is_entry_point
+      - value
+      - detail
+      type: object
+      x-generated: true
+    Incident:
+      properties:
+        alert_count:
+          type: number
+        assignee:
+          anyOf:
+          - $ref: '#/components/schemas/Person'
+          - type: 'null'
+        created_at:
+          type: string
+        id:
+          type: string
+        number:
+          type: number
+        origin:
+          enum:
+          - manual
+          - correlation
+          type: string
+        resolution:
+          type:
+          - string
+          - 'null'
+        resolved_at:
+          type:
+          - string
+          - 'null'
+        severity:
+          $ref: '#/components/schemas/Severity'
+        status:
+          $ref: '#/components/schemas/IncidentStatus'
+        summary:
+          type: string
+        title:
+          type: string
+        updated_at:
+          type: string
+      required:
+      - id
+      - number
+      - title
+      - summary
+      - severity
+      - status
+      - origin
+      - assignee
+      - alert_count
+      - created_at
+      - updated_at
+      - resolved_at
+      - resolution
+      type: object
+      x-generated: true
+    IncidentDetail:
+      properties:
+        actions:
+          items:
+            $ref: '#/components/schemas/ResponseAction'
+          type: array
+        alert_count:
+          type: number
+        alerts:
+          items:
+            $ref: '#/components/schemas/Alert'
+          type: array
+        assignee:
+          anyOf:
+          - $ref: '#/components/schemas/Person'
+          - type: 'null'
+        created_at:
+          type: string
+        evidence:
+          items:
+            $ref: '#/components/schemas/Evidence'
+          type: array
+        id:
+          type: string
+        number:
+          type: number
+        origin:
+          enum:
+          - manual
+          - correlation
+          type: string
+        playbook:
+          anyOf:
+          - $ref: '#/components/schemas/Playbook'
+          - type: 'null'
+        resolution:
+          type:
+          - string
+          - 'null'
+        resolved_at:
+          type:
+          - string
+          - 'null'
+        severity:
+          $ref: '#/components/schemas/Severity'
+        status:
+          $ref: '#/components/schemas/IncidentStatus'
+        summary:
+          type: string
+        timeline:
+          items:
+            $ref: '#/components/schemas/TimelineEntry'
+          type: array
+        title:
+          type: string
+        updated_at:
+          type: string
+      required:
+      - actions
+      - alert_count
+      - alerts
+      - assignee
+      - created_at
+      - evidence
+      - id
+      - number
+      - origin
+      - playbook
+      - resolution
+      - resolved_at
+      - severity
+      - status
+      - summary
+      - timeline
+      - title
+      - updated_at
+      type: object
+      x-generated: true
+    IncidentStatus:
+      enum:
+      - open
+      - investigating
+      - contained
+      - resolved
+      - closed
+      type: string
+      x-generated: true
+    LogEvent:
+      properties:
+        action:
+          type: string
+        category:
+          type: string
+        host:
+          type:
+          - string
+          - 'null'
+        id:
+          type: string
+        message:
+          type: string
+        occurred_at:
+          type: string
+        outcome:
+          enum:
+          - success
+          - failure
+          - unknown
+          type: string
+        raw:
+          type: string
+        source_country:
+          type:
+          - string
+          - 'null'
+        source_ip:
+          type:
+          - string
+          - 'null'
+        source_kind:
+          type: string
+        username:
+          type:
+          - string
+          - 'null'
+      required:
+      - id
+      - occurred_at
+      - source_kind
+      - category
+      - action
+      - outcome
+      - host
+      - username
+      - source_ip
+      - source_country
+      - message
+      - raw
+      type: object
+      x-generated: true
+    LogSource:
+      properties:
+        events_24h:
+          type: number
+        id:
+          type: string
+        is_active:
+          type: boolean
+        key_prefix:
+          type: string
+        kind:
+          type: string
+        last_seen_at:
+          type:
+          - string
+          - 'null'
+        name:
+          type: string
+      required:
+      - id
+      - name
+      - kind
+      - key_prefix
+      - is_active
+      - last_seen_at
+      - events_24h
+      type: object
+      x-generated: true
+    Model:
+      properties:
+        algorithm:
+          type: string
+        dataset:
+          type: string
+        limits:
+          type: string
+        metrics:
+          properties:
+            f1:
+              type: number
+            false_positive_rate:
+              type: number
+            precision:
+              type: number
+            recall:
+              type: number
+            test_events:
+              type: number
+          required:
+          - precision
+          - recall
+          - f1
+          - false_positive_rate
+          - test_events
+          type: object
+        name:
+          type: string
+        status:
+          enum:
+          - candidate
+          - shadow
+          - active
+          - retired
+          type: string
+        trained_at:
+          type: string
+        version:
+          type: string
+      required:
+      - name
+      - version
+      - algorithm
+      - status
+      - dataset
+      - trained_at
+      - metrics
+      - limits
+      type: object
+      x-generated: true
+    NextStep:
+      properties:
+        id:
+          type: string
+        link:
+          type: string
+        severity:
+          $ref: '#/components/schemas/Severity'
+        title:
+          type: string
+        why:
+          type: string
+      required:
+      - id
+      - title
+      - why
+      - link
+      - severity
+      type: object
+      x-generated: true
+    Notice:
+      properties:
+        created_at:
+          type: string
+        id:
+          type: string
+        kind:
+          type: string
+        link:
+          type: string
+        read_at:
+          type:
+          - string
+          - 'null'
+        title:
+          type: string
+      required:
+      - id
+      - kind
+      - title
+      - link
+      - created_at
+      - read_at
+      type: object
+      x-generated: true
+    Overview:
+      properties:
+        active_threats:
+          type: number
+        activity:
+          items:
+            $ref: '#/components/schemas/Activity'
+          type: array
+        assets_by_status:
+          properties:
+            at_risk:
+              type: number
+            attention:
+              type: number
+            healthy:
+              type: number
+            unknown:
+              type: number
+          required:
+          - healthy
+          - attention
+          - at_risk
+          - unknown
+          type: object
+        critical_incidents:
+          type: number
+        monitored_assets:
+          type: number
+        next_steps:
+          items:
+            $ref: '#/components/schemas/NextStep'
+          type: array
+        open_incidents:
+          type: number
+        open_vulnerabilities:
+          type: number
+        overdue_vulnerabilities:
+          type: number
+        previous_score:
+          type:
+          - number
+          - 'null'
+        recent_alerts:
+          items:
+            $ref: '#/components/schemas/Alert'
+          type: array
+        recent_incidents:
+          items:
+            $ref: '#/components/schemas/Incident'
+          type: array
+        score:
+          $ref: '#/components/schemas/Score'
+        updated_at:
+          type: string
+        vulnerabilities_by_band:
+          properties:
+            critical:
+              type: number
+            high:
+              type: number
+            informational:
+              type: number
+            low:
+              type: number
+            medium:
+              type: number
+          required:
+          - critical
+          - high
+          - medium
+          - low
+          - informational
+          type: object
+      required:
+      - updated_at
+      - score
+      - previous_score
+      - active_threats
+      - open_vulnerabilities
+      - overdue_vulnerabilities
+      - monitored_assets
+      - critical_incidents
+      - open_incidents
+      - vulnerabilities_by_band
+      - assets_by_status
+      - recent_incidents
+      - recent_alerts
+      - next_steps
+      - activity
+      type: object
+      x-generated: true
+    PathReport:
+      properties:
+        best_fix:
+          anyOf:
+          - properties:
+              edge_ids:
+                items:
+                  type: string
+                type: array
+              fix:
+                type: string
+              removes:
+                type: number
+            required:
+            - edge_ids
+            - fix
+            - removes
+            type: object
+          - type: 'null'
+        complete:
+          type: boolean
+        items:
+          items:
+            $ref: '#/components/schemas/AttackPath'
+          type: array
+      required:
+      - items
+      - best_fix
+      type: object
+      x-generated: true
+    Person:
+      properties:
+        full_name:
+          type: string
+        id:
+          type: string
+      required:
+      - id
+      - full_name
+      type: object
+      x-generated: true
+    Playbook:
+      properties:
+        actions:
+          items:
+            properties:
+              impact:
+                type: string
+              target:
+                type: string
+              title:
+                type: string
+              type:
+                type: string
+            required:
+            - type
+            - title
+            - target
+            - impact
+            type: object
+          type: array
+        code:
+          type: string
+        description:
+          type: string
+        name:
+          type: string
+        steps:
+          items:
+            type: string
+          type: array
+      required:
+      - code
+      - name
+      - description
+      - steps
+      - actions
+      type: object
+      x-generated: true
+    Priority:
+      properties:
+        band:
+          $ref: '#/components/schemas/Severity'
+        due_in_days:
+          type: number
+        parts:
+          additionalProperties:
+            type: number
+          type: object
+        score:
+          type: number
+        severity_assumed:
+          type: boolean
+      required:
+      - score
+      - band
+      - due_in_days
+      - severity_assumed
+      - parts
+      type: object
+      x-generated: true
+    QuietHours:
+      properties:
+        enabled:
+          type: boolean
+        end_hour:
+          type: number
+        start_hour:
+          type: number
+        timezone:
+          type: string
+      required:
+      - enabled
+      - start_hour
+      - end_hour
+      - timezone
+      type: object
+      x-generated: true
+    Report:
+      properties:
+        created_at:
+          type: string
+        id:
+          type: string
+        kind:
+          enum:
+          - executive
+          - vulnerability
+          - incident
+          - cloud
+          - compliance
+          type: string
+        requested_by:
+          type: string
+        status:
+          enum:
+          - queued
+          - ready
+          - failed
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - kind
+      - title
+      - status
+      - requested_by
+      - created_at
+      type: object
+      x-generated: true
+    ReportBody:
+      properties:
+        sections:
+          items:
+            properties:
+              heading:
+                type: string
+              paragraphs:
+                items:
+                  type: string
+                type: array
+              table:
+                properties:
+                  head:
+                    items:
+                      type: string
+                    type: array
+                  rows:
+                    items:
+                      items:
+                        type: string
+                      type: array
+                    type: array
+                required:
+                - head
+                - rows
+                type: object
+            required:
+            - heading
+            type: object
+          type: array
+        subtitle:
+          type: string
+        title:
+          type: string
+      required:
+      - title
+      - subtitle
+      - sections
+      type: object
+      x-generated: true
+    ResponseAction:
+      properties:
+        action_type:
+          type: string
+        decided_at:
+          type:
+          - string
+          - 'null'
+        decided_by:
+          type:
+          - string
+          - 'null'
+        expires_at:
+          type: string
+        id:
+          type: string
+        impact:
+          type: string
+        proposed_at:
+          type: string
+        proposed_by:
+          type: string
+        result:
+          type:
+          - string
+          - 'null'
+        status:
+          enum:
+          - proposed
+          - approved
+          - rejected
+          - expired
+          - running
+          - succeeded
+          - failed
+          type: string
+        target:
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - action_type
+      - title
+      - target
+      - impact
+      - status
+      - proposed_by
+      - proposed_at
+      - decided_by
+      - decided_at
+      - expires_at
+      - result
+      type: object
+      x-generated: true
+    RuleParam:
+      properties:
+        label:
+          type: string
+        maximum:
+          type: number
+        minimum:
+          type: number
+        name:
+          type: string
+        value:
+          type: number
+      required:
+      - name
+      - label
+      - value
+      - minimum
+      - maximum
+      type: object
+      x-generated: true
+    Score:
+      properties:
+        band:
+          type: string
+        capped:
+          type: boolean
+        coverage:
+          type: number
+        explain:
+          properties:
+            access:
+              type: string
+            cloud:
+              type: string
+            exposure:
+              type: string
+            threats:
+              type: string
+            vulnerabilities:
+              type: string
+          required:
+          - vulnerabilities
+          - threats
+          - exposure
+          - cloud
+          - access
+          type: object
+        factors:
+          properties:
+            access:
+              type:
+              - number
+              - 'null'
+            cloud:
+              type:
+              - number
+              - 'null'
+            exposure:
+              type:
+              - number
+              - 'null'
+            threats:
+              type:
+              - number
+              - 'null'
+            vulnerabilities:
+              type:
+              - number
+              - 'null'
+          required:
+          - vulnerabilities
+          - threats
+          - exposure
+          - cloud
+          - access
+          type: object
+        score:
+          type:
+          - number
+          - 'null'
+        weights:
+          properties:
+            access:
+              type: number
+            cloud:
+              type: number
+            exposure:
+              type: number
+            threats:
+              type: number
+            vulnerabilities:
+              type: number
+          required:
+          - vulnerabilities
+          - threats
+          - exposure
+          - cloud
+          - access
+          type: object
+      required:
+      - score
+      - band
+      - coverage
+      - capped
+      - factors
+      - weights
+      - explain
+      type: object
+      x-generated: true
+    SearchHit:
+      properties:
+        detail:
+          type: string
+        link:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+      required:
+      - type
+      - title
+      - detail
+      - link
+      type: object
+      x-generated: true
+    Severity:
+      description: Shapes of the API, as in contracts/ and docs/03-api.md.
+      enum:
+      - critical
+      - high
+      - medium
+      - low
+      - informational
+      type: string
+      x-generated: true
+    Source:
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        link:
+          type: string
+        type:
+          type: string
+      required:
+      - type
+      - id
+      - label
+      - link
+      type: object
+      x-generated: true
+    Statement:
+      properties:
+        kind:
+          $ref: '#/components/schemas/StatementKind'
+        sources:
+          items:
+            $ref: '#/components/schemas/Source'
+          type: array
+        text:
+          type: string
+      required:
+      - kind
+      - text
+      - sources
+      type: object
+      x-generated: true
+    StatementKind:
+      enum:
+      - confirmed_finding
+      - potential_risk
+      - inference
+      - recommendation
+      - not_available
+      type: string
+      x-generated: true
+    Suppression:
+      properties:
+        created_at:
+          type: string
+        field:
+          type: string
+        id:
+          type: string
+        reason:
+          type: string
+        rule_code:
+          type: string
+        value:
+          type: string
+      required:
+      - id
+      - rule_code
+      - field
+      - value
+      - reason
+      - created_at
+      type: object
+      x-generated: true
+    TimelineEntry:
+      properties:
+        actor:
+          type:
+          - string
+          - 'null'
+        at:
+          type: string
+        body:
+          type: string
+        id:
+          type: string
+        kind:
+          type: string
+      required:
+      - id
+      - at
+      - kind
+      - actor
+      - body
+      type: object
+      x-generated: true
+    TrendPoint:
+      properties:
+        at:
+          type: string
+        critical:
+          type: number
+        events:
+          type: number
+        high:
+          type: number
+        low:
+          type: number
+        medium:
+          type: number
+      required:
+      - at
+      - critical
+      - high
+      - medium
+      - low
+      - events
+      type: object
+      x-generated: true
+    Weakness:
+      enum:
+      - excessive_permission
+      - public_exposure
+      - weak_access_control
+      - misconfiguration
+      - vulnerable_dependency
+      type: string
+      x-generated: true

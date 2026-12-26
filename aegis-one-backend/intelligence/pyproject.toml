@@ -1,0 +1,20 @@
+[project]
+name = "aegis-intelligence"
+version = "0.2.0"
+requires-python = ">=3.13"
+dependencies = ["fastapi==0.168.4", "httpx==0.29.0", "joblib==1.6.0", "numpy==2.5.3", "psycopg[binary]==3.3.10", "pydantic==2.13.5", "redis==8.2.1", "scikit-learn==1.9.1", "sqlalchemy==2.1.10", "uvicorn==0.54.0"]
+[project.optional-dependencies]
+dev = ["pytest==9.1.1", "ruff==0.17.8"]
+[tool.setuptools.packages.find]
+include = ["aegis*"]
+[tool.setuptools.package-data]
+aegis = ["*.json"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+[tool.ruff]
+line-length = 180
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E501"]
+"evaluation/*" = ["S311"]

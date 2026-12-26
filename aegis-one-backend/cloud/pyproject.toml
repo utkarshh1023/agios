@@ -1,0 +1,18 @@
+[project]
+name = "aegis-cloud"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = ["boto3==1.45.7", "redis==8.2.1"]
+[project.optional-dependencies]
+dev = ["pytest==9.1.1", "ruff==0.17.8", "moto[cloudtrail,ec2,iam,rds,s3,sts]==5.2.7"]
+[tool.setuptools.packages.find]
+include = ["aegis_cloud*"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+[tool.ruff]
+line-length = 230
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E501"]

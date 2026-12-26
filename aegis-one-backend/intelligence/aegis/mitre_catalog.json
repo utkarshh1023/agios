@@ -1,0 +1,673 @@
+{
+ "data_updated": "2026-11-04",
+ "tactics": [
+  {
+   "id": "TA0043",
+   "name": "Reconnaissance",
+   "shortname": "reconnaissance",
+   "description": "The adversary is trying to gather information they can use to plan future operations."
+  },
+  {
+   "id": "TA0042",
+   "name": "Resource Development",
+   "shortname": "resource-development",
+   "description": "The adversary is trying to establish resources they can use to support operations."
+  },
+  {
+   "id": "TA0001",
+   "name": "Initial Access",
+   "shortname": "initial-access",
+   "description": "The adversary is trying to get into your network."
+  },
+  {
+   "id": "TA0002",
+   "name": "Execution",
+   "shortname": "execution",
+   "description": "The adversary is trying to run malicious code or instructions on a system."
+  },
+  {
+   "id": "TA0003",
+   "name": "Persistence",
+   "shortname": "persistence",
+   "description": "The adversary is trying to maintain their foothold."
+  },
+  {
+   "id": "TA0004",
+   "name": "Privilege Escalation",
+   "shortname": "privilege-escalation",
+   "description": "The adversary is trying to gain higher-level permissions."
+  },
+  {
+   "id": "TA0005",
+   "name": "Stealth",
+   "shortname": "stealth",
+   "description": "The adversary is trying to hide and conceal their actions, appearing as normal behavior."
+  },
+  {
+   "id": "TA0112",
+   "name": "Defense Impairment",
+   "shortname": "defense-impairment",
+   "description": "The adversary is trying to break security mechanisms, pipelines, and tooling so defenders can’t see or trust what’s happening."
+  },
+  {
+   "id": "TA0006",
+   "name": "Credential Access",
+   "shortname": "credential-access",
+   "description": "The adversary is trying to steal account names and passwords."
+  },
+  {
+   "id": "TA0007",
+   "name": "Discovery",
+   "shortname": "discovery",
+   "description": "The adversary is trying to figure out your environment."
+  },
+  {
+   "id": "TA0008",
+   "name": "Lateral Movement",
+   "shortname": "lateral-movement",
+   "description": "The adversary is trying to move through your environment."
+  },
+  {
+   "id": "TA0009",
+   "name": "Collection",
+   "shortname": "collection",
+   "description": "The adversary is trying to gather data of interest to their goal."
+  },
+  {
+   "id": "TA0011",
+   "name": "Command and Control",
+   "shortname": "command-and-control",
+   "description": "The adversary is trying to communicate with compromised systems to control them."
+  },
+  {
+   "id": "TA0010",
+   "name": "Exfiltration",
+   "shortname": "exfiltration",
+   "description": "The adversary is trying to steal data."
+  },
+  {
+   "id": "TA0040",
+   "name": "Impact",
+   "shortname": "impact",
+   "description": "The adversary is trying to manipulate, interrupt, or destroy your systems and data."
+  }
+ ],
+ "techniques": {
+  "T1110": {
+   "id": "T1110",
+   "name": "Brute Force",
+   "tactics": [
+    "credential-access"
+   ],
+   "description": "Adversaries may use brute force techniques to gain access to accounts when passwords are unknown or when password hashes are obtained. Without knowledge of the password for an account or set of accounts, an adversary may systematically guess the password using a repetitive or iterative mechanism. Brute forcing passwords can take place via interaction with a service that will check the validity of those credentials or offline against previously acquired credential data, such as password hashes.",
+   "url": "https://attack.mitre.org/techniques/T1110/",
+   "mitigations": [
+    {
+     "id": "M1018",
+     "name": "User Account Management",
+     "guidance": "Proactively reset accounts that are known to be part of breached credentials either immediately, or after detecting bruteforce attempts."
+    },
+    {
+     "id": "M1027",
+     "name": "Password Policies",
+     "guidance": "Refer to NIST guidelines when creating password policies."
+    },
+    {
+     "id": "M1032",
+     "name": "Multi-factor Authentication",
+     "guidance": "Use multi-factor authentication. Where possible, also enable multi-factor authentication on externally facing services."
+    },
+    {
+     "id": "M1036",
+     "name": "Account Use Policies",
+     "guidance": "Set account lockout policies after a certain number of failed login attempts to prevent passwords from being guessed. Too strict a policy may create a denial of service condition and render environments un-usable, with all accounts used in the brute force being locked-out. Use conditional access policies to block logins from non-compliant devices or from outside defined organization IP ranges. Consider blocking risky authentication requests, such as those originating from anonymizing services/proxies."
+    }
+   ]
+  },
+  "T1110.001": {
+   "id": "T1110.001",
+   "name": "Brute Force: Password Guessing",
+   "tactics": [
+    "credential-access"
+   ],
+   "description": "Adversaries with no prior knowledge of legitimate credentials within the system or environment may guess passwords to attempt access to accounts. Without knowledge of the password for an account, an adversary may opt to systematically guess the password using a repetitive or iterative mechanism. An adversary may guess login credentials without prior knowledge of system or environment passwords during an operation by using a list of common passwords. Password guessing may or may not take into account the target's policies on password complexity or use policies that may lock accounts out after a number of failed attempts.",
+   "url": "https://attack.mitre.org/techniques/T1110/001/",
+   "mitigations": [
+    {
+     "id": "M1027",
+     "name": "Password Policies",
+     "guidance": "Refer to NIST guidelines when creating password policies."
+    },
+    {
+     "id": "M1032",
+     "name": "Multi-factor Authentication",
+     "guidance": "Use multi-factor authentication. Where possible, also enable multi-factor authentication on externally facing services."
+    },
+    {
+     "id": "M1036",
+     "name": "Account Use Policies",
+     "guidance": "Set account lockout policies after a certain number of failed login attempts to prevent passwords from being guessed. Too strict a policy may create a denial of service condition and render environments un-usable, with all accounts used in the brute force being locked-out. Use conditional access policies to block logins from non-compliant devices or from outside defined organization IP ranges. Consider blocking risky authentication requests, such as those originating from anonymizing services/proxies."
+    },
+    {
+     "id": "M1051",
+     "name": "Update Software",
+     "guidance": "Upgrade management services to the latest supported and compatible version.  Specifically, any version providing increased password complexity or policy enforcement preventing default or weak passwords."
+    }
+   ]
+  },
+  "T1110.003": {
+   "id": "T1110.003",
+   "name": "Brute Force: Password Spraying",
+   "tactics": [
+    "credential-access"
+   ],
+   "description": "Adversaries may use a single or small list of commonly used passwords against many different accounts to attempt to acquire valid account credentials. Password spraying uses one password (e.g. 'Password01'), or a small list of commonly used passwords, that may match the complexity policy of the domain. Logins are attempted with that password against many different accounts on a network to avoid account lockouts that would normally occur when brute forcing a single account with many passwords.",
+   "url": "https://attack.mitre.org/techniques/T1110/003/",
+   "mitigations": [
+    {
+     "id": "M1027",
+     "name": "Password Policies",
+     "guidance": "Refer to NIST guidelines when creating password policies."
+    },
+    {
+     "id": "M1032",
+     "name": "Multi-factor Authentication",
+     "guidance": "Use multi-factor authentication. Where possible, also enable multi-factor authentication on externally facing services."
+    },
+    {
+     "id": "M1036",
+     "name": "Account Use Policies",
+     "guidance": "Set account lockout policies after a certain number of failed login attempts to prevent passwords from being guessed. Too strict a policy may create a denial of service condition and render environments un-usable, with all accounts used in the brute force being locked-out. Use conditional access policies to block logins from non-compliant devices or from outside defined organization IP ranges. Consider blocking risky authentication requests, such as those originating from anonymizing services/proxies."
+    }
+   ]
+  },
+  "T1078": {
+   "id": "T1078",
+   "name": "Valid Accounts",
+   "tactics": [
+    "stealth",
+    "persistence",
+    "privilege-escalation",
+    "initial-access"
+   ],
+   "description": "Adversaries may obtain and abuse credentials of existing accounts as a means of gaining Initial Access, Persistence, Privilege Escalation, or Defense Evasion. Compromised credentials may be used to bypass access controls placed on various resources on systems within the network and may even be used for persistent access to remote systems and externally available services, such as VPNs, Outlook Web Access, network devices, and remote desktop. Compromised credentials may also grant an adversary increased privilege to specific systems or access to restricted areas of the network. Adversaries may choose not to use malware or tools in conjunction with the legitimate access those credentials provide to make it harder to detect their presence.",
+   "url": "https://attack.mitre.org/techniques/T1078/",
+   "mitigations": [
+    {
+     "id": "M1013",
+     "name": "Application Developer Guidance",
+     "guidance": "Ensure that applications do not store sensitive data or credentials insecurely. (e.g. plaintext credentials in code, published credentials in repositories, or credentials in public cloud storage)."
+    },
+    {
+     "id": "M1015",
+     "name": "Active Directory Configuration",
+     "guidance": "Disable legacy authentication, which does not support MFA, and require the use of modern authentication protocols instead."
+    },
+    {
+     "id": "M1017",
+     "name": "User Training",
+     "guidance": "Applications may send push notifications to verify a login as a form of multi-factor authentication (MFA). Train users to only accept valid push notifications and to report suspicious push notifications."
+    },
+    {
+     "id": "M1018",
+     "name": "User Account Management",
+     "guidance": "Regularly audit user accounts for activity and deactivate or remove any that are no longer needed."
+    },
+    {
+     "id": "M1026",
+     "name": "Privileged Account Management",
+     "guidance": "Audit domain and local accounts as well as their permission levels routinely to look for situations that could allow an adversary to gain wide access by obtaining credentials of a privileged account.   These audits should also include if default accounts have been enabled, or if new local accounts are created that have not been authorized. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers."
+    },
+    {
+     "id": "M1027",
+     "name": "Password Policies",
+     "guidance": "Applications and appliances that utilize default username and password should be changed immediately after the installation, and before deployment to a production environment. When possible, applications that use SSH keys should be updated periodically and properly secured."
+    },
+    {
+     "id": "M1032",
+     "name": "Multi-factor Authentication",
+     "guidance": "Implement multi-factor authentication (MFA) across all account types, including default, local, domain, and cloud accounts, to prevent unauthorized access, even if credentials are compromised. MFA provides a critical layer of security by requiring multiple forms of verification beyond just a password. This measure significantly reduces the risk of adversaries abusing valid accounts to gain initial access, escalate privileges, maintain persistence, or evade defenses within your network."
+    },
+    {
+     "id": "M1036",
+     "name": "Account Use Policies",
+     "guidance": "Use conditional access policies to block logins from non-compliant devices or from outside defined organization IP ranges."
+    }
+   ]
+  },
+  "T1046": {
+   "id": "T1046",
+   "name": "Network Service Discovery",
+   "tactics": [
+    "discovery"
+   ],
+   "description": "Adversaries may attempt to get a listing of services running on remote hosts and local network infrastructure devices, including those that may be vulnerable to remote software exploitation. Common methods to acquire this information include port, vulnerability, and/or wordlist scans using tools that are brought onto a system.",
+   "url": "https://attack.mitre.org/techniques/T1046/",
+   "mitigations": [
+    {
+     "id": "M1030",
+     "name": "Network Segmentation",
+     "guidance": "Ensure proper network segmentation is followed to protect critical servers and devices."
+    },
+    {
+     "id": "M1031",
+     "name": "Network Intrusion Prevention",
+     "guidance": "Use network intrusion detection/prevention systems to detect and prevent remote service scans."
+    },
+    {
+     "id": "M1042",
+     "name": "Disable or Remove Feature or Program",
+     "guidance": "Ensure that unnecessary ports and services are closed to prevent risk of discovery and potential exploitation."
+    }
+   ]
+  },
+  "T1548.003": {
+   "id": "T1548.003",
+   "name": "Abuse Elevation Control Mechanism: Sudo and Sudo Caching",
+   "tactics": [
+    "privilege-escalation"
+   ],
+   "description": "Adversaries may perform sudo caching and/or use the sudoers file to elevate privileges. Adversaries may do this to execute commands as other users or spawn processes with higher privileges.",
+   "url": "https://attack.mitre.org/techniques/T1548/003/",
+   "mitigations": [
+    {
+     "id": "M1022",
+     "name": "Restrict File and Directory Permissions",
+     "guidance": "The sudoers file should be strictly edited such that passwords are always required and that users can't spawn risky processes as users with higher privilege."
+    },
+    {
+     "id": "M1026",
+     "name": "Privileged Account Management",
+     "guidance": "By requiring a password, even if an adversary can get terminal access, they must know the password to run anything in the sudoers file. Setting the timestamp_timeout to 0 will require the user to input their password every time sudo is executed."
+    },
+    {
+     "id": "M1028",
+     "name": "Operating System Configuration",
+     "guidance": "Ensuring that the tty_tickets setting is enabled will prevent this leakage across tty sessions."
+    }
+   ]
+  },
+  "T1098": {
+   "id": "T1098",
+   "name": "Account Manipulation",
+   "tactics": [
+    "persistence",
+    "privilege-escalation"
+   ],
+   "description": "Adversaries may manipulate accounts to maintain and/or elevate access to victim systems. Account manipulation may consist of any action that preserves or modifies adversary access to a compromised account, such as modifying credentials or permission groups. These actions could also include account activity designed to subvert security policies, such as performing iterative password updates to bypass password duration policies and preserve the life of compromised credentials.",
+   "url": "https://attack.mitre.org/techniques/T1098/",
+   "mitigations": [
+    {
+     "id": "M1018",
+     "name": "User Account Management",
+     "guidance": "Ensure that low-privileged user accounts do not have permissions to modify accounts or account-related policies."
+    },
+    {
+     "id": "M1022",
+     "name": "Restrict File and Directory Permissions",
+     "guidance": "Restrict access to potentially sensitive files that deal with authentication and/or authorization."
+    },
+    {
+     "id": "M1026",
+     "name": "Privileged Account Management",
+     "guidance": "Do not allow domain administrator accounts to be used for day-to-day operations that may expose them to potential adversaries on unprivileged systems."
+    },
+    {
+     "id": "M1028",
+     "name": "Operating System Configuration",
+     "guidance": "Protect domain controllers by ensuring proper security configuration for critical servers to limit access by potentially unnecessary protocols and services, such as SMB file sharing."
+    },
+    {
+     "id": "M1030",
+     "name": "Network Segmentation",
+     "guidance": "Configure access controls and firewalls to limit access to critical systems and domain controllers. Most cloud environments support separate virtual private cloud (VPC) instances that enable further segmentation of cloud systems."
+    },
+    {
+     "id": "M1032",
+     "name": "Multi-factor Authentication",
+     "guidance": "Use multi-factor authentication for user and privileged accounts."
+    },
+    {
+     "id": "M1042",
+     "name": "Disable or Remove Feature or Program",
+     "guidance": "Remove unnecessary and potentially abusable authentication and authorization mechanisms where possible."
+    }
+   ]
+  },
+  "T1136.001": {
+   "id": "T1136.001",
+   "name": "Create Account: Local Account",
+   "tactics": [
+    "persistence"
+   ],
+   "description": "Adversaries may create a local account to maintain access to victim systems. Local accounts are those configured by an organization for use by users, remote support, services, or for administration on a single system or service.",
+   "url": "https://attack.mitre.org/techniques/T1136/001/",
+   "mitigations": [
+    {
+     "id": "M1026",
+     "name": "Privileged Account Management",
+     "guidance": "Limit the number of accounts permitted to create other accounts. Limit the usage of local administrator accounts to be used for day-to-day operations that may expose them to potential adversaries."
+    },
+    {
+     "id": "M1032",
+     "name": "Multi-factor Authentication",
+     "guidance": "Use multi-factor authentication for user and privileged accounts."
+    }
+   ]
+  },
+  "T1059.001": {
+   "id": "T1059.001",
+   "name": "Command and Scripting Interpreter: PowerShell",
+   "tactics": [
+    "execution"
+   ],
+   "description": "Adversaries may abuse PowerShell commands and scripts for execution. PowerShell is a powerful interactive command-line interface and scripting environment included in the Windows operating system. PowerShell can also be installed on Linux and macOS. Adversaries can use PowerShell to perform a number of actions, including discovery of information and execution of code. Examples include the Start-Process cmdlet which can be used to run an executable and the Invoke-Command cmdlet which runs a command locally or on a remote computer (though administrator permissions are required to use PowerShell to connect to remote systems).",
+   "url": "https://attack.mitre.org/techniques/T1059/001/",
+   "mitigations": [
+    {
+     "id": "M1026",
+     "name": "Privileged Account Management",
+     "guidance": "When PowerShell is necessary, consider restricting PowerShell execution policy to administrators. Be aware that there are methods of bypassing the PowerShell execution policy, depending on environment configuration."
+    },
+    {
+     "id": "M1038",
+     "name": "Execution Prevention",
+     "guidance": "Use application control where appropriate. PowerShell Constrained Language mode can be used to restrict access to sensitive or otherwise dangerous language elements such as those used to execute arbitrary Windows APIs or files (e.g., `Add-Type`)."
+    },
+    {
+     "id": "M1042",
+     "name": "Disable or Remove Feature or Program",
+     "guidance": "It may be possible to remove PowerShell from systems when not needed, but a review should be performed to assess the impact to an environment, since it could be in use for many legitimate purposes and administrative functions."
+    },
+    {
+     "id": "M1045",
+     "name": "Code Signing",
+     "guidance": "Set PowerShell execution policy to execute only signed scripts."
+    },
+    {
+     "id": "M1049",
+     "name": "Antivirus/Antimalware",
+     "guidance": "Anti-virus can be used to automatically quarantine suspicious files."
+    }
+   ]
+  },
+  "T1059.004": {
+   "id": "T1059.004",
+   "name": "Command and Scripting Interpreter: Unix Shell",
+   "tactics": [
+    "execution"
+   ],
+   "description": "Adversaries may abuse Unix shell commands and scripts for execution. Unix shells are the primary command prompt on Linux, macOS, and ESXi systems, though many variations of the Unix shell exist (e.g. sh, ash, bash, zsh, etc.) depending on the specific OS or distribution. Unix shells can control every aspect of a system, with certain commands requiring elevated privileges.",
+   "url": "https://attack.mitre.org/techniques/T1059/004/",
+   "mitigations": [
+    {
+     "id": "M1038",
+     "name": "Execution Prevention",
+     "guidance": "Use application control where appropriate. On ESXi hosts, the `execInstalledOnly` feature prevents binaries from being run unless they have been packaged and signed as part of a vSphere installation bundle (VIB)."
+    }
+   ]
+  },
+  "T1105": {
+   "id": "T1105",
+   "name": "Ingress Tool Transfer",
+   "tactics": [
+    "command-and-control"
+   ],
+   "description": "Adversaries may transfer tools or other files from an external system into a compromised environment. Tools or files may be copied from an external adversary-controlled system to the victim network through the command and control channel or through alternate protocols such as ftp. Once present, adversaries may also transfer/spread tools between victim devices within a compromised environment (i.e. Lateral Tool Transfer).",
+   "url": "https://attack.mitre.org/techniques/T1105/",
+   "mitigations": [
+    {
+     "id": "M1031",
+     "name": "Network Intrusion Prevention",
+     "guidance": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware or unusual data transfer over known protocols like FTP can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific obfuscation technique used by a particular adversary or tool, and will likely be different across various malware families and versions. Adversaries will likely change tool C2 signatures over time or construct protocols in such a way as to avoid detection by common defensive tools."
+    },
+    {
+     "id": "M1037",
+     "name": "Filter Network Traffic",
+     "guidance": "Use network filtering to block outbound traffic from compromised systems to unapproved external destinations. Restricting access to known, trusted IP addresses and protocols can prevent attackers from downloading malicious tools or payloads onto compromised servers after gaining initial access."
+    }
+   ]
+  },
+  "T1003.001": {
+   "id": "T1003.001",
+   "name": "OS Credential Dumping: LSASS Memory",
+   "tactics": [
+    "credential-access"
+   ],
+   "description": "Adversaries may attempt to access credential material stored in the process memory of the Local Security Authority Subsystem Service (LSASS). After a user logs on, the system generates and stores a variety of credential materials in LSASS process memory. These credential materials can be harvested by an administrative user or SYSTEM and used to conduct Lateral Movement using Use Alternate Authentication Material.",
+   "url": "https://attack.mitre.org/techniques/T1003/001/",
+   "mitigations": [
+    {
+     "id": "M1017",
+     "name": "User Training",
+     "guidance": "Limit credential overlap across accounts and systems by training users and administrators not to use the same password for multiple accounts."
+    },
+    {
+     "id": "M1025",
+     "name": "Privileged Process Integrity",
+     "guidance": "On Windows 8.1 and Windows Server 2012 R2, enable Protected Process Light for LSA."
+    },
+    {
+     "id": "M1026",
+     "name": "Privileged Account Management",
+     "guidance": "Do not put user or admin domain accounts in the local administrator groups across systems unless they are tightly controlled, as this is often equivalent to having a local administrator account with the same password on all systems. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers."
+    },
+    {
+     "id": "M1027",
+     "name": "Password Policies",
+     "guidance": "Ensure that local administrator accounts have complex, unique passwords across all systems on the network."
+    },
+    {
+     "id": "M1028",
+     "name": "Operating System Configuration",
+     "guidance": "Consider disabling or restricting NTLM. Consider disabling WDigest authentication."
+    },
+    {
+     "id": "M1040",
+     "name": "Behavior Prevention on Endpoint",
+     "guidance": "On Windows 10, enable Attack Surface Reduction (ASR) rules to secure LSASS and prevent credential stealing."
+    },
+    {
+     "id": "M1043",
+     "name": "Credential Access Protection",
+     "guidance": "With Windows 10, Microsoft implemented new protections called Credential Guard to protect the LSA secrets that can be used to obtain credentials through forms of credential dumping. It is not configured by default and has hardware and firmware system requirements. It also does not protect against all forms of credential dumping."
+    }
+   ]
+  },
+  "T1490": {
+   "id": "T1490",
+   "name": "Inhibit System Recovery",
+   "tactics": [
+    "impact"
+   ],
+   "description": "Adversaries may delete or remove built-in data and turn off services designed to aid in the recovery of a corrupted system to prevent recovery. This may deny access to available backups and recovery options.",
+   "url": "https://attack.mitre.org/techniques/T1490/",
+   "mitigations": [
+    {
+     "id": "M1018",
+     "name": "User Account Management",
+     "guidance": "Limit the user accounts that have access to backups to only those required. In AWS environments, consider using Service Control Policies to restrict API calls to delete backups, snapshots, and images."
+    },
+    {
+     "id": "M1028",
+     "name": "Operating System Configuration",
+     "guidance": "Consider technical controls to prevent the disabling of services or deletion of files involved in system recovery. Additionally, ensure that WinRE is enabled using the following command: reagentc /enable."
+    },
+    {
+     "id": "M1038",
+     "name": "Execution Prevention",
+     "guidance": "Consider using application control configured to block execution of utilities such as `diskshadow.exe` that may not be required for a given system or network to prevent potential misuse by adversaries."
+    },
+    {
+     "id": "M1053",
+     "name": "Data Backup",
+     "guidance": "Consider implementing IT disaster recovery plans that contain procedures for taking regular data backups that can be used to restore organizational data. Ensure backups are stored off system and is protected from common methods adversaries may use to gain access and destroy the backups to prevent recovery. In cloud environments, enable versioning on storage objects where possible, and copy backups to other accounts or regions to isolate them from the original copies. On ESXi servers, ensure that disk images and snapshots of virtual machines are regularly taken, with copies stored off system."
+    }
+   ]
+  },
+  "T1053.003": {
+   "id": "T1053.003",
+   "name": "Scheduled Task/Job: Cron",
+   "tactics": [
+    "execution",
+    "persistence",
+    "privilege-escalation"
+   ],
+   "description": "Adversaries may abuse the cron utility to perform task scheduling for initial or recurring execution of malicious code. The cron utility is a time-based job scheduler for Unix-like operating systems.  The  crontab file contains the schedule of cron entries to be run and the specified times for execution. Any crontab files are stored in operating system-specific file paths.",
+   "url": "https://attack.mitre.org/techniques/T1053/003/",
+   "mitigations": [
+    {
+     "id": "M1018",
+     "name": "User Account Management",
+     "guidance": "cron permissions are controlled by /etc/cron.allow and /etc/cron.deny. If there is a cron.allow file, then the user or users that need to use cron will need to be listed in the file. cron.deny is used to explicitly disallow users from using cron. If neither files exist, then only the super user is allowed to run cron."
+    },
+    {
+     "id": "M1047",
+     "name": "Audit",
+     "guidance": "Review changes to the cron schedule. cron execution can be reviewed within the /var/log directory. To validate the location of the cron log file, check the syslog config at /etc/rsyslog.conf or /etc/syslog.conf."
+    }
+   ]
+  },
+  "T1685.005": {
+   "id": "T1685.005",
+   "name": "Disable or Modify Tools: Clear Windows Event Logs",
+   "tactics": [
+    "defense-impairment"
+   ],
+   "description": "Adversaries may clear Windows Event Logs to hide the activity of an intrusion. Windows Event Logs are a record of a computer's alerts and notifications. There are three system-defined sources of events: System, Application, and Security, with five event types: Error, Warning, Information, Success Audit, and Failure Audit.",
+   "url": "https://attack.mitre.org/techniques/T1685/005/",
+   "mitigations": [
+    {
+     "id": "M1022",
+     "name": "Restrict File and Directory Permissions",
+     "guidance": "Protect generated event files that are stored locally with proper permissions and authentication and limit opportunities for adversaries to increase privileges by preventing Privilege Escalation opportunities."
+    },
+    {
+     "id": "M1029",
+     "name": "Remote Data Storage",
+     "guidance": "Automatically forward events to a log server or data repository to prevent conditions in which the adversary can locate and manipulate data on the local system. When possible, minimize time delay on event reporting to avoid prolonged storage on the local system."
+    },
+    {
+     "id": "M1041",
+     "name": "Encrypt Sensitive Information",
+     "guidance": "Obfuscate/encrypt event files locally and in transit to avoid giving feedback to an adversary."
+    }
+   ]
+  },
+  "T1041": {
+   "id": "T1041",
+   "name": "Exfiltration Over C2 Channel",
+   "tactics": [
+    "exfiltration"
+   ],
+   "description": "Adversaries may steal data by exfiltrating it over an existing command and control channel. Stolen data is encoded into the normal communications channel using the same protocol as command and control communications.",
+   "url": "https://attack.mitre.org/techniques/T1041/",
+   "mitigations": [
+    {
+     "id": "M1031",
+     "name": "Network Intrusion Prevention",
+     "guidance": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level. Signatures are often for unique indicators within protocols and may be based on the specific obfuscation technique used by a particular adversary or tool, and will likely be different across various malware families and versions. Adversaries will likely change tool command and control signatures over time or construct protocols in such a way to avoid detection by common defensive tools."
+    },
+    {
+     "id": "M1057",
+     "name": "Data Loss Prevention",
+     "guidance": "Data loss prevention can detect and block sensitive data being sent over unencrypted protocols."
+    }
+   ]
+  },
+  "T1048": {
+   "id": "T1048",
+   "name": "Exfiltration Over Alternative Protocol",
+   "tactics": [
+    "exfiltration"
+   ],
+   "description": "Adversaries may steal data by exfiltrating it over a different protocol than that of the existing command and control channel. The data may also be sent to an alternate network location from the main command and control server.",
+   "url": "https://attack.mitre.org/techniques/T1048/",
+   "mitigations": [
+    {
+     "id": "M1018",
+     "name": "User Account Management",
+     "guidance": "Configure user permissions groups and roles for access to cloud storage. Implement strict Identity and Access Management (IAM) controls to prevent access to storage solutions except for the applications, users, and services that require access. Ensure that temporary access tokens are issued rather than permanent credentials, especially when access is being granted to entities outside of the internal security boundary."
+    },
+    {
+     "id": "M1022",
+     "name": "Restrict File and Directory Permissions",
+     "guidance": "Use access control lists on cloud storage systems and objects."
+    },
+    {
+     "id": "M1030",
+     "name": "Network Segmentation",
+     "guidance": "Follow best practices for network firewall configurations to allow only necessary ports and traffic to enter and exit the network."
+    },
+    {
+     "id": "M1031",
+     "name": "Network Intrusion Prevention",
+     "guidance": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary command and control infrastructure and malware can be used to mitigate activity at the network level."
+    },
+    {
+     "id": "M1037",
+     "name": "Filter Network Traffic",
+     "guidance": "Enforce proxies and use dedicated servers for services such as DNS and only allow those systems to communicate over respective ports/protocols, instead of all systems within a network. Cloud service providers support IP-based restrictions when accessing cloud resources. Consider using IP allowlisting along with user account management to ensure that data access is restricted not only to valid users but only from expected IP ranges to mitigate the use of stolen credentials to access data."
+    },
+    {
+     "id": "M1057",
+     "name": "Data Loss Prevention",
+     "guidance": "Data loss prevention can detect and block sensitive data being uploaded via web browsers."
+    }
+   ]
+  },
+  "T1571": {
+   "id": "T1571",
+   "name": "Non-Standard Port",
+   "tactics": [
+    "command-and-control"
+   ],
+   "description": "Adversaries may communicate using a protocol and port pairing that are typically not associated (for example, HTTPS over port 8088 or port 587 as opposed to the traditional port 443). Adversaries may make changes to the standard port used by a protocol to bypass filtering or muddle analysis/parsing of network data.",
+   "url": "https://attack.mitre.org/techniques/T1571/",
+   "mitigations": [
+    {
+     "id": "M1030",
+     "name": "Network Segmentation",
+     "guidance": "Properly configure firewalls and proxies to limit outgoing traffic to only necessary ports for that particular network segment."
+    },
+    {
+     "id": "M1031",
+     "name": "Network Intrusion Prevention",
+     "guidance": "Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level."
+    }
+   ]
+  },
+  "T1213": {
+   "id": "T1213",
+   "name": "Data from Information Repositories",
+   "tactics": [
+    "collection"
+   ],
+   "description": "Someone with access collects valuable information from shared places such as databases, wikis and document stores.",
+   "url": "https://attack.mitre.org/techniques/T1213/",
+   "mitigations": [
+    {
+     "id": "M1018",
+     "name": "User Account Management",
+     "guidance": "Give each person access only to the records their work needs, and review it regularly."
+    }
+   ]
+  },
+  "T1005": {
+   "id": "T1005",
+   "name": "Data from Local System",
+   "tactics": [
+    "collection"
+   ],
+   "description": "Someone searches files and local databases of a system for data worth taking.",
+   "url": "https://attack.mitre.org/techniques/T1005/",
+   "mitigations": [
+    {
+     "id": "M1057",
+     "name": "Data Loss Prevention",
+     "guidance": "Data loss prevention can limit access to sensitive data and notice when much of it is read."
+    }
+   ]
+  }
+ }
+}

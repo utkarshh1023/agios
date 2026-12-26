@@ -1,0 +1,46 @@
+spring:
+  application.name: aegis-core
+  datasource:
+    # stringtype=unspecified lets PostgreSQL decide how to read text for inet, citext, jsonb and uuid columns
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/aegis?stringtype=unspecified}
+    username: ${DATABASE_USER:aegis_app}
+    password: ${DATABASE_PASSWORD:}
+    hikari: { maximum-pool-size: 20, connection-timeout: 5000 }
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: none
+    properties.hibernate.jdbc.time_zone: UTC
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    deserialization.fail-on-unknown-properties: true
+  threads.virtual.enabled: true
+  servlet.multipart: { max-file-size: 10MB, max-request-size: 11MB }
+  main.banner-mode: "off"
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: ${FORWARD_HEADERS:none}
+  servlet.context-path: /
+  error.include-message: never
+  shutdown: graceful
+  tomcat: { max-http-form-post-size: 12MB, max-swallow-size: 30MB }  # reads an oversized upload to its end, so the answer arrives
+logging.level.com.aegisone: INFO
+aegis:
+  jwt-secret: ${JWT_SECRET:}
+  encryption-key: ${ENCRYPTION_KEY:}
+  scan-signing-key: ${SCAN_SIGNING_KEY:}
+  cloud-signing-key: ${CLOUD_SIGNING_KEY:}
+  internal-token: ${INTERNAL_TOKEN:}
+  public-url: ${PUBLIC_URL:http://localhost:5173}
+  cookie-secure: ${COOKIE_SECURE:true}
+  require-admin-mfa: ${REQUIRE_ADMIN_MFA:true}
+  redis-url: ${REDIS_URL:redis://localhost:6379}
+  shards: ${SHARDS:1}
+  analyst-url: ${ANALYST_URL:http://localhost:8000}
+  storage-dir: ${STORAGE_DIR:./data}
+  login-limit: ${LOGIN_LIMIT:10}
+  api-limit: ${API_LIMIT:600}
+  event-days: ${EVENT_DAYS:90}
+  jobs: ${JOBS:true}
+  dns-url: "dns:"   # the resolver of this machine
+  mail: { host: "${MAIL_HOST:}", port: "${MAIL_PORT:587}", username: "${MAIL_USERNAME:}", password: "${MAIL_PASSWORD:}", from: "${MAIL_FROM:AEGIS ONE <no-reply@localhost>}", tls: "${MAIL_TLS:true}" }
+  feeds: { osv: "https://api.osv.dev", nvd: "https://services.nvd.nist.gov", kev: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", epss: "https://api.first.org", nvd-key: "${NVD_API_KEY:}" }

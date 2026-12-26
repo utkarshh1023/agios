@@ -1,0 +1,366 @@
+{
+ "nodes": [
+  {
+   "id": "internet",
+   "kind": "internet",
+   "label": "Internet",
+   "asset_id": null,
+   "is_entry_point": true,
+   "value": 1,
+   "detail": "Anyone, anywhere."
+  },
+  {
+   "id": "phish",
+   "kind": "user",
+   "label": "k.banerjee",
+   "asset_id": null,
+   "is_entry_point": true,
+   "value": 1,
+   "detail": "An ordinary staff account. Any account can be stolen."
+  },
+  {
+   "id": "n-shop",
+   "kind": "application",
+   "label": "Online shop",
+   "asset_id": "shop",
+   "is_entry_point": false,
+   "value": 3,
+   "detail": "Public website that takes orders."
+  },
+  {
+   "id": "n-staging",
+   "kind": "application",
+   "label": "Staging site",
+   "asset_id": "staging",
+   "is_entry_point": false,
+   "value": 2,
+   "detail": "Test copy of the shop."
+  },
+  {
+   "id": "n-web01",
+   "kind": "server",
+   "label": "web-01",
+   "asset_id": "web01",
+   "is_entry_point": false,
+   "value": 3,
+   "detail": "Runs the shop."
+  },
+  {
+   "id": "n-build",
+   "kind": "server",
+   "label": "build-01",
+   "asset_id": "build01",
+   "is_entry_point": false,
+   "value": 3,
+   "detail": "Builds and deploys software."
+  },
+  {
+   "id": "n-ws",
+   "kind": "server",
+   "label": "ws-finance-03",
+   "asset_id": "wsfin",
+   "is_entry_point": false,
+   "value": 2,
+   "detail": "Finance computer."
+  },
+  {
+   "id": "n-net",
+   "kind": "network",
+   "label": "Office network",
+   "asset_id": null,
+   "is_entry_point": false,
+   "value": 2,
+   "detail": "Reaches internal systems."
+  },
+  {
+   "id": "r-deploy",
+   "kind": "iam_role",
+   "label": "deploy-role",
+   "asset_id": null,
+   "is_entry_point": false,
+   "value": 4,
+   "detail": "AWS role used by build jobs."
+  },
+  {
+   "id": "r-web",
+   "kind": "iam_role",
+   "label": "web-role",
+   "asset_id": null,
+   "is_entry_point": false,
+   "value": 2,
+   "detail": "AWS role of web servers."
+  },
+  {
+   "id": "n-erp",
+   "kind": "application",
+   "label": "Finance system",
+   "asset_id": "erp",
+   "is_entry_point": false,
+   "value": 5,
+   "detail": "Invoices and payments."
+  },
+  {
+   "id": "n-db",
+   "kind": "database",
+   "label": "Customer database",
+   "asset_id": "db01",
+   "is_entry_point": false,
+   "value": 5,
+   "detail": "Names, addresses and orders of customers."
+  },
+  {
+   "id": "n-backups",
+   "kind": "storage",
+   "label": "Backups",
+   "asset_id": "backups",
+   "is_entry_point": false,
+   "value": 5,
+   "detail": "Nightly copies of the customer database."
+  },
+  {
+   "id": "n-media",
+   "kind": "storage",
+   "label": "Product images",
+   "asset_id": "media",
+   "is_entry_point": false,
+   "value": 1,
+   "detail": "Public pictures."
+  }
+ ],
+ "edges": [
+  {
+   "id": "internet>n-shop",
+   "from": "internet",
+   "to": "n-shop",
+   "relation": "connects_to",
+   "weakness": null,
+   "difficulty": 0.1,
+   "evidence": "Port 443 is open to everyone, as intended.",
+   "fix": null
+  },
+  {
+   "id": "internet>n-staging",
+   "from": "internet",
+   "to": "n-staging",
+   "relation": "connects_to",
+   "weakness": "public_exposure",
+   "difficulty": 0.1,
+   "evidence": "The staging site answers without a sign-in.",
+   "fix": "Put staging behind the VPN."
+  },
+  {
+   "id": "n-shop>n-web01",
+   "from": "n-shop",
+   "to": "n-web01",
+   "relation": "depends_on",
+   "weakness": "vulnerable_dependency",
+   "difficulty": 0.15,
+   "evidence": "web-01 runs log4j-core 2.14.1 (CVE-2021-44228).",
+   "fix": "Upgrade log4j-core on web-01."
+  },
+  {
+   "id": "n-web01>n-db",
+   "from": "n-web01",
+   "to": "n-db",
+   "relation": "connects_to",
+   "weakness": "weak_access_control",
+   "difficulty": 0.3,
+   "evidence": "web-01 connects as the database owner.",
+   "fix": "Give the shop an account limited to its own tables."
+  },
+  {
+   "id": "n-web01>r-web",
+   "from": "n-web01",
+   "to": "r-web",
+   "relation": "has_access_to",
+   "weakness": null,
+   "difficulty": 0.2,
+   "evidence": "Attached to the server.",
+   "fix": null
+  },
+  {
+   "id": "r-web>n-media",
+   "from": "r-web",
+   "to": "n-media",
+   "relation": "can_access",
+   "weakness": null,
+   "difficulty": 0.2,
+   "evidence": "Read and write, needed for uploads.",
+   "fix": null
+  },
+  {
+   "id": "r-web>n-backups",
+   "from": "r-web",
+   "to": "n-backups",
+   "relation": "can_access",
+   "weakness": "excessive_permission",
+   "difficulty": 0.2,
+   "evidence": "Policy web-access allows s3:* on every bucket.",
+   "fix": "Limit web-role to the kestrel-media bucket."
+  },
+  {
+   "id": "n-staging>n-build",
+   "from": "n-staging",
+   "to": "n-build",
+   "relation": "connects_to",
+   "weakness": "misconfiguration",
+   "difficulty": 0.4,
+   "evidence": "Staging holds a deployment key for build-01.",
+   "fix": "Remove the key from staging and replace it."
+  },
+  {
+   "id": "n-build>r-deploy",
+   "from": "n-build",
+   "to": "r-deploy",
+   "relation": "has_access_to",
+   "weakness": null,
+   "difficulty": 0.2,
+   "evidence": "Used by build jobs.",
+   "fix": null
+  },
+  {
+   "id": "r-deploy>n-backups",
+   "from": "r-deploy",
+   "to": "n-backups",
+   "relation": "can_access",
+   "weakness": "excessive_permission",
+   "difficulty": 0.2,
+   "evidence": "Policy deploy-all allows every action on every resource.",
+   "fix": "Replace deploy-all with the actions that deployments use."
+  },
+  {
+   "id": "r-deploy>n-db",
+   "from": "r-deploy",
+   "to": "n-db",
+   "relation": "can_access",
+   "weakness": "excessive_permission",
+   "difficulty": 0.35,
+   "evidence": "deploy-all includes reading database snapshots.",
+   "fix": "Replace deploy-all with the actions that deployments use."
+  },
+  {
+   "id": "phish>n-ws",
+   "from": "phish",
+   "to": "n-ws",
+   "relation": "has_access_to",
+   "weakness": null,
+   "difficulty": 0.2,
+   "evidence": "Daily user of this computer.",
+   "fix": null
+  },
+  {
+   "id": "n-ws>n-net",
+   "from": "n-ws",
+   "to": "n-net",
+   "relation": "connects_to",
+   "weakness": null,
+   "difficulty": 0.2,
+   "evidence": "On the office network.",
+   "fix": null
+  },
+  {
+   "id": "n-net>n-erp",
+   "from": "n-net",
+   "to": "n-erp",
+   "relation": "connects_to",
+   "weakness": "weak_access_control",
+   "difficulty": 0.4,
+   "evidence": "The finance system asks for a password but no second step.",
+   "fix": "Require MFA on the finance system."
+  },
+  {
+   "id": "n-net>n-build",
+   "from": "n-net",
+   "to": "n-build",
+   "relation": "connects_to",
+   "weakness": "misconfiguration",
+   "difficulty": 0.45,
+   "evidence": "SSH on build-01 is open to the whole office network.",
+   "fix": "Allow SSH from the administrators' computers only."
+  }
+ ],
+ "cases": [
+  {
+   "without": [],
+   "expected": {
+    "items": [
+     {
+      "id": "internet>n-shop|n-shop>n-web01|n-web01>n-db",
+      "name": "Internet to Customer database",
+      "risk_score": 75
+     },
+     {
+      "id": "internet>n-shop|n-shop>n-web01|n-web01>r-web|r-web>n-backups",
+      "name": "Internet to Backups",
+      "risk_score": 71
+     },
+     {
+      "id": "phish>n-ws|n-ws>n-net|n-net>n-erp",
+      "name": "k.banerjee to Finance system",
+      "risk_score": 65
+     },
+     {
+      "id": "internet>n-staging|n-staging>n-build|n-build>r-deploy|r-deploy>n-backups",
+      "name": "Internet to Backups",
+      "risk_score": 62
+     },
+     {
+      "id": "internet>n-staging|n-staging>n-build|n-build>r-deploy|r-deploy>n-db",
+      "name": "Internet to Customer database",
+      "risk_score": 56
+     },
+     {
+      "id": "phish>n-ws|n-ws>n-net|n-net>n-build|n-build>r-deploy|r-deploy>n-backups",
+      "name": "k.banerjee to Backups",
+      "risk_score": 51
+     },
+     {
+      "id": "phish>n-ws|n-ws>n-net|n-net>n-build|n-build>r-deploy|r-deploy>n-db",
+      "name": "k.banerjee to Customer database",
+      "risk_score": 47
+     }
+    ],
+    "best_fix": {
+     "fix": "Replace deploy-all with the actions that deployments use.",
+     "removes": 4,
+     "edge_ids": [
+      "r-deploy>n-backups",
+      "r-deploy>n-db"
+     ]
+    }
+   }
+  },
+  {
+   "without": [
+    "r-deploy>n-backups",
+    "r-deploy>n-db"
+   ],
+   "expected": {
+    "items": [
+     {
+      "id": "internet>n-shop|n-shop>n-web01|n-web01>n-db",
+      "name": "Internet to Customer database",
+      "risk_score": 75
+     },
+     {
+      "id": "internet>n-shop|n-shop>n-web01|n-web01>r-web|r-web>n-backups",
+      "name": "Internet to Backups",
+      "risk_score": 71
+     },
+     {
+      "id": "phish>n-ws|n-ws>n-net|n-net>n-erp",
+      "name": "k.banerjee to Finance system",
+      "risk_score": 65
+     }
+    ],
+    "best_fix": {
+     "fix": "Upgrade log4j-core on web-01.",
+     "removes": 2,
+     "edge_ids": [
+      "n-shop>n-web01"
+     ]
+    }
+   }
+  }
+ ]
+}

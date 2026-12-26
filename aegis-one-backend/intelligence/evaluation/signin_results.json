@@ -1,0 +1,43 @@
+{
+  "model": "sign-in",
+  "version": "0.1",
+  "features": [
+    "hour",
+    "weekday",
+    "country",
+    "network",
+    "failures"
+  ],
+  "threshold": 0.7748,
+  "dataset": "Generated: 2400 people, 120 days, seed 20261223",
+  "trained_on": 145662,
+  "metrics": {
+    "precision": 0.2928,
+    "recall": 0.6403,
+    "f1": 0.4018,
+    "false_positive_rate": 0.00492,
+    "attacks": 139,
+    "test_events": 43882,
+    "false_alarms": 215
+  },
+  "rule_new_country": {
+    "precision": 0.4136,
+    "recall": 0.6547,
+    "f1": 0.507,
+    "false_positive_rate": 0.00295,
+    "attacks": 139,
+    "test_events": 43882,
+    "false_alarms": 129
+  },
+  "either": {
+    "precision": 0.242,
+    "recall": 0.705,
+    "f1": 0.3603,
+    "false_positive_rate": 0.00702,
+    "attacks": 139,
+    "test_events": 43882,
+    "false_alarms": 307
+  },
+  "dataset_hash": "0b60f21e38b8c690cf99c2484d0fac95d6bda39c0f32604706aff1acf1dc7cc7",
+  "artifact_hash": "4ffc3c9371d3f89b91999492e5631808570a2cc78c7d722099f7a59971a238da"
+}
