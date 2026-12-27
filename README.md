@@ -1,5 +1,7 @@
 # AEGIS ONE
 
+[![CI](https://github.com/utkarshh1023/agios/actions/workflows/ci.yml/badge.svg)](https://github.com/utkarshh1023/agios/actions/workflows/ci.yml)
+
 **Intelligent Security. Complete Visibility.** A security platform for organizations without a large security team.
 
 ![Overview, sample data](aegis-one-backend/docs/screenshots/overview.png)

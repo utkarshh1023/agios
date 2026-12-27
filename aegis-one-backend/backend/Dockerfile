@@ -6,6 +6,8 @@ COPY src src
 RUN mvn -B -q -DskipTests package
 
 FROM eclipse-temurin:21-jre
+# Security updates since the image was made. pebble is a service manager that the image brings along and nothing here uses.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* /usr/bin/pebble
 RUN useradd --system --uid 10001 core && mkdir /data && chown core /data
 COPY --from=build /build/target/aegis-core.jar /app.jar
 USER core

@@ -122,7 +122,7 @@ Each one says what would change our mind.
 
 ## Versions
 
-Java 21, Spring Boot 4.1.0, PostgreSQL 16, Redis 8 in Compose (tested with 7.0.15), Python 3.13, Node 22, React 19. Exact versions are pinned when each part is first built.
+Java 21, Spring Boot 4.1.4, PostgreSQL 16, Redis 8 in Compose (tested with 7.0.15), Python 3.13, Node 22, React 19. Exact versions are pinned when each part is first built.
 
 ## Folder structure
 

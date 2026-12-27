@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-server-dev-16 redis-server
-      - run: git clone --depth 1 --branch v0.8.1 https://github.com/pgvector/pgvector /tmp/pgvector && cd /tmp/pgvector && make OPTFLAGS="" && sudo make install
+      - run: git clone --depth 1 --branch v0.8.1 https://github.com/pgvector/pgvector /tmp/pgvector && cd /tmp/pgvector && make with_llvm=no OPTFLAGS="" && sudo make with_llvm=no install
       - run: ./database/tests/run.sh
       - run: python scripts/scoring_reference.py --check && python scripts/check_permissions.py
       - run: pip install -e "intelligence[dev]" -e "scanner[dev]" -e "cloud[dev]"
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: aegis-one-frontend/package-lock.json }
       - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-server-dev-16 redis-server
-      - run: git clone --depth 1 --branch v0.8.1 https://github.com/pgvector/pgvector /tmp/pgvector && cd /tmp/pgvector && make OPTFLAGS="" && sudo make install
+      - run: git clone --depth 1 --branch v0.8.1 https://github.com/pgvector/pgvector /tmp/pgvector && cd /tmp/pgvector && make with_llvm=no OPTFLAGS="" && sudo make with_llvm=no install
       - run: pip install -e intelligence -e scanner
       - run: cd backend && mvn -B verify # with a real database, Redis, worker and analyst
       - run: cd ../aegis-one-frontend && npm ci && npm run build && npx playwright install --with-deps chromium && npx playwright test -c playwright.stack.config.ts
