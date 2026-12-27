@@ -1,6 +1,6 @@
 # Development status
 
-Updated 26 December 2026. "Tested" means that a program checked it, not that it was read through.
+Updated 27 December 2026. "Tested" means that a program checked it, not that it was read through.
 
 | Part | Status | Tests |
 | --- | --- | --- |
@@ -17,10 +17,11 @@ The long browser test signs up, follows the mail link, turns on two-step sign-in
 
 It also passed with the passwords, Redis permissions and nginx settings taken from `compose.yaml`, with the parts running as ordinary programs.
 
+The GitHub workflow runs all of these on every push, starts the whole platform in containers, and looks for known weaknesses in the Core image and for secrets. It passed on 27 December 2026.
+
 ## Not verified
 
-- **Containers ran for the first time on 26 December 2026**, on Windows 11 with Docker Desktop. All services started, Flyway applied the migrations, and an account was made, confirmed by mail, signed in with two steps and reached the overview. Not yet tried in containers: sending logs until an alert appears, scans, AWS, the analyst, and the monitoring profile.
-- **The GitHub workflow** has not run yet.
+- **Containers ran for the first time on 26 December 2026**, on Windows 11 with Docker Desktop. All services started, Flyway applied the migrations, and an account was made, confirmed by mail, signed in with two steps and reached the overview. Not yet tried in containers: sending logs until an alert appears, scans, AWS, the analyst, and what the monitoring profile shows (it starts).
 - **OSV, NVD, KEV and EPSS** were tested against stand-ins with the format of their documentation. Not the real services.
 - **AWS** was tested against moto only. No real account.
 - **The scanner** has not looked at a real website.
@@ -54,7 +55,6 @@ One detection worker handles about 310 events a second (380 before the two stati
 
 ## Next
 
-1. A first green run of the GitHub workflow.
-2. The log-to-alert path in containers.
+1. The log-to-alert path in containers.
 3. One real domain, one empty AWS account, one mail service.
 4. An outside security test.
